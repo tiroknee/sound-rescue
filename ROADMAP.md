@@ -65,6 +65,14 @@ Keep the original opening trio. Day one stretches the afternoon to fit the longe
 
 Check that players can finish the opening flight in one trip and need two for sortie 2. Verify that two rafts move independently. Watch whether players can evade a gawker without dropping a rider and see where the occupants splash down. Confirm that the first crash still fits three trips with careful routing and that sortie 16 requires four. Test a strike while the player has a full cabin and verify there is time to unload and return.
 
+## Future RNET distribution
+
+Target **64 KiB (65,536 bytes) or less compressed** for the complete Sound Rescue package transferred between RNET devices, including game assets and package metadata. Measure the final Raspberry Pi package once a build exists.
+
+The player should be able to receive Sound Rescue, launch it from RNET and return to the RNET interface on exit. Amber8 should already be available on the receiving device. Amber8 is currently header-only, so sharing its rendering code will require a host interface or another packaging approach.
+
+Explore a Raspberry Pi build for RNET using a common CPU baseline and compatible OS libraries across models. Decide supported architectures, transfer protocol and launch integration later.
+
 ## After Amber8 RC1 — Proposed milestones
 
 1. **Import the game.** Choose a PHOSPHOR revision and capture reference flights before separating the game from the clock.
