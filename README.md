@@ -1,20 +1,59 @@
 # Sound Rescue
 
-Pilot a rescue helicopter across Puget Sound. Follow flares to stranded crews, lower a swinging basket to swimmers, and fly up to six people at a time to rooftop hospitals in Seattle or Suquamish. A rescue counts when the passenger reaches the shelter door.
+Fly across Puget Sound, lower a swinging basket to survivors and carry up to six people to rooftop hospitals in Seattle or Suquamish. Each passenger counts when they reach the shelter door.
 
-Sound Rescue began as a hidden game in [PHOSPHOR](https://github.com/tiroknee/phosphor). This repository is the future home of the standalone game. **Documentation only for now.** The game import and port will begin after [Amber8](https://github.com/tiroknee/amber8) releases RC1.
+This standalone C++17 game uses [Amber8 RC1](vendor/amber8/docs/USING-AMBER8.md) and SDL3. It grew out of the hidden rescue game in [PHOSPHOR](https://github.com/tiroknee/phosphor).
 
-## Fly the PHOSPHOR version
+[Download RC1 for Mac](https://github.com/tiroknee/sound-rescue/releases/download/v1.0.0-rc.1/sound-rescue-1.0.0-rc.1-macos-universal.zip) · [Release notes](RELEASE.md)
 
-[Open PHOSPHOR](https://tiroknee.github.io/phosphor/), type `RESCUE` at the clock, and press **Enter**. Choose **1** for Free Play or **2** for Arcade, then press **Enter**.
+![Seattle waterfront with a Bell 47 overhead](docs/screenshots/seattle.png)
 
-- **Free Play** lets you practice rescues and landings without crashes or countdowns.
-- **Arcade** gives you 24 people to rescue per sortie. One crash or three lost survivors ends the mission.
+## Play
 
-Use **WASD** to fly. Hold **Space** to lower the basket and release it to reel someone in. Hover over a hospital’s **H** and tap **S** to land.
+Unzip the download and open **Sound Rescue.app**. The universal app targets macOS 11 or later on Apple silicon and Intel. SDL3 is included. This prerelease is ad hoc signed and has not been notarized. macOS may block the first launch.
 
-See the [PHOSPHOR flight guide](https://github.com/tiroknee/phosphor/blob/main/docs/sound-rescue.md) for rescue sites, hazards, and scoring.
+Choose **1** for Free Play or **2** for Arcade and press **Enter**.
+
+| Control | Action |
+| --- | --- |
+| W / S | Climb or descend. Tap S to land gently over H with the basket retracted. |
+| A / D | Fly west or east. Seattle is east, Suquamish west. |
+| Space | Hold to lower the basket. Release to reel someone in. |
+| Shift | Boost. With a rider, fly steadily until the STEADY prompt before boosting. |
+| Esc | Pause. Enter resumes, M returns to modes, Esc again quits. |
+| Tab | View local scores from the mode or mission summary screen. |
+
+In **Free Play**, practice without crashes or timers. The original 24-person route repeats after delivery.
+
+In **Arcade**, fly the [20 sorties](ROADMAP.md) and then randomized advanced flights. One crash or three losses ends the mission. Each completed sortie forgives one loss. Countdowns start on sortie 6. Fly high until SCOUTING appears to avoid starting new timers. Watch for flares and avoid yellow tourist helicopters. A bird strike adds three people near the wreck. Their 90-second clocks start after surfacing within rescue range.
+
+Each delivery earns 100 points plus the seconds left when caught. Deliver a whole group for another 250. A perfect sortie adds 1,000. Night adds 25%. A boarding gives nearby people with active timers up to 15 extra seconds. Scores are saved in SDL's per-user preferences folder for Sound Rescue.
+
+## From the flight deck
+
+| First pickup in Seattle | Fishing boat off Bainbridge Island |
+| --- | --- |
+| ![Swimmer reaching the basket](docs/screenshots/winch.png) | ![Boat sending up a distress flare](docs/screenshots/trawler.png) |
+
+![Night search during a thunderstorm](docs/screenshots/storm.png)
+
+## Build from source
+
+Install a C++17 compiler, Make and SDL3 development files. On macOS with Homebrew, use `brew install sdl3 pkg-config`. On Linux, SDL3 must be visible to `pkg-config`.
+
+```sh
+make run
+```
+
+To skip glow and scanlines, run `./build/sound-rescue --plain`. The original Raspberry Pi Zero W defaults to plain rendering.
+
+## Bell 47 playtest
+
+Run `./build/sound-rescue --bell47` to start paused over Seattle in sortie 5. Press Enter to fly and R to reset the encounter. This session leaves saved scores untouched.
 
 ## Development
 
-The [roadmap](ROADMAP.md) tracks proposed changes and milestones. The [porting notes](PORTING.md) identify the original source and outline the first steps after Amber8 RC1.
+`make test` runs the simulation and rendering checks without SDL. `make smoke` exercises SDL startup and presentation with the dummy video driver. See the [porting notes](PORTING.md) for sources and verification.
+
+
+On macOS, `make app` builds a local app linked to your installed SDL3. For distribution, use `make package-mac` with the Apple command line tools. It downloads the official SDL 3.4.20 disk image, checks its SHA-256, embeds the universal framework and verifies the extracted app. The ZIP and checksum are in `build/release/`.

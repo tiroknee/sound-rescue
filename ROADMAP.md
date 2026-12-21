@@ -1,10 +1,11 @@
 # Sound Rescue roadmap
 
-## Now — Plan the standalone game
+## Now — Playtest the standalone game
 
 - [x] Create the repository and map the PHOSPHOR source.
-- [ ] Identify what to keep and what to change from the current game.
-- [ ] Decide which changes belong in the first standalone release and which can wait.
+- [x] Preserve Free Play and implement the 20-sortie Arcade campaign.
+- [x] Build the standalone Amber8 RC1 and SDL3 game.
+- [ ] Playtest handling and difficulty on desktop and physical Pi hardware.
 
 ## Game changes
 
@@ -15,7 +16,7 @@ Each tourist helicopter carries three people. Introduce the encounter in two sta
 1. **Gawkers.** A helicopter crosses the sky, follows the player for a short time to watch the rescue, then flies away. The pilot has to avoid it. Give the player room to evade, especially while hovering with someone on the line.
 2. **Bird strike.** In later sorties a bird hits the tourist helicopter. The wreckage and all three occupants fall into the Sound. The player now has three more people to rescue near the wreck.
 
-### Proposed Arcade progression
+### Arcade progression
 
 PHOSPHOR starts every sortie with 24 people. With six seats, rescuing everyone takes at least four deliveries. Give players a first win in one trip, then introduce a return trip and finally a flying hazard.
 
@@ -59,7 +60,7 @@ Keep the original opening trio. Day one stretches the afternoon to fit the longe
 - Disable survivor countdowns for sorties 1–5. Allow one timed emergency in 6–12, two in 13–17 and three from 18 onward.
 - Schedule one visible strike on each marked sortie while rescues remain. Wait for an available emergency slot and clear water in view. The three occupants count as one emergency. Start their timers only after they surface and are within normal rescue range.
 - Add the three to the remaining count on impact. Count them toward losses, completion and Perfect Sortie scoring. A departing helicopter adds nobody. Use the actual roster throughout, replacing the fixed 24-person assumption.
-- After sortie 20, propose endless sorties with randomized advanced conditions.
+- After sortie 20, repeat randomly selected advanced profiles from sorties 15–20 with fresh locations.
 
 #### Playtest priorities
 
@@ -73,8 +74,8 @@ The player should be able to receive Sound Rescue, launch it from RNET and retur
 
 Explore a Raspberry Pi build for RNET using a common CPU baseline and compatible OS libraries across models. Decide supported architectures, transfer protocol and launch integration later.
 
-## After Amber8 RC1 — Proposed milestones
+## Port milestones
 
-1. **Import the game.** Choose a PHOSPHOR revision and capture reference flights before separating the game from the clock.
-2. **Port to Amber8.** Verify both modes against the reference flights. Use the [porting notes](PORTING.md) to track dependencies and checks.
-3. **Playtest the first release.** Check the approved changes alongside the original rescue mechanics. Record desktop and Raspberry Pi results separately.
+1. [x] Import PHOSPHOR gameplay and record reference flights.
+2. [x] Port both modes to Amber8 RC1. See [porting notes](PORTING.md) for checks and limitations.
+3. [ ] Complete the manual playtest priorities above and record desktop and Raspberry Pi results separately.
