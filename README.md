@@ -17,4 +17,4 @@ See the [PHOSPHOR flight guide](https://github.com/tiroknee/phosphor/blob/main/d
 
 ## Development
 
-The [porting notes](PORTING.md) identify the original source and outline the first steps after Amber8 RC1.
+The [roadmap](ROADMAP.md) tracks proposed changes and milestones. The [porting notes](PORTING.md) identify the original source and outline the first steps after Amber8 RC1.
