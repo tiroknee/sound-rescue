@@ -33,14 +33,11 @@ static bool run(bool smoke,bool plain,bool preview){
     }
     if(!smoke&&!preview)if(auto dir=SDL_GetPrefPath("tiroknee","Sound Rescue")){
         ui.scores.load(std::filesystem::path(dir)/"scores.txt");
+        if(!plain)ui.loadDisplay(std::filesystem::path(dir)/"old-school.txt");
         SDL_free(dir);
     }
     lake::Frame frame;
     amber8::Effects display(frame.canvas);
-    std::ifstream model("/proc/device-tree/model");
-    std::string board;
-    if(std::getline(model,board,'\0')&&board.find("Raspberry Pi Zero W")==0)plain=true;
-    if(!plain)display.configure(amber8::Opacity{.16},amber8::Opacity{.14});
     auto last=SDL_GetTicksNS();
     do{
         SDL_Event event;
@@ -57,7 +54,8 @@ static bool run(bool smoke,bool plain,bool preview){
         ui.game.boost=(SDL_GetModState()&SDL_KMOD_SHIFT)!=0;
         ui.game.advance((now-last)*1e-9);
         last=now;
-        rescue::draw(frame,ui.game,ui.scores);
+        display.configure(amber8::Opacity{ui.oldSchool?.16:0},amber8::Opacity{ui.oldSchool?.14:0});
+        rescue::draw(frame,ui.game,ui.scores,ui.oldSchool);
         if(!display.present([&](const uint32_t* pixels,const amber8::DirtyRegions&){
             return SDL_UpdateTexture(texture,nullptr,pixels,lake::W*4)&&SDL_RenderClear(renderer)&&
                    SDL_RenderTexture(renderer,texture,nullptr,nullptr)&&SDL_RenderPresent(renderer);

@@ -836,7 +836,29 @@ static void tourists(){
     assert(g.tour.impacted);
 }
 
+void oldSchoolSetting(){
+    const fs::path path="build/test-old-school.txt";
+    fs::remove(path);
+    UI ui;
+    ui.loadDisplay(path);
+    assert(!ui.oldSchool);
+    ui.press('O');
+    ui.press(Enter);
+    ui.press('O');
+    assert(ui.oldSchool);
+    UI next;
+    next.loadDisplay(path);
+    assert(next.oldSchool);
+    ui.press(Escape);
+    ui.press('O');
+    assert(ui.game.paused&&!ui.oldSchool);
+    next.loadDisplay(path);
+    assert(!next.oldSchool);
+    fs::remove(path);
+}
+
 int main(){
+    oldSchoolSetting();
     regression();
     progression();
     tourists();

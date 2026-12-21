@@ -45,7 +45,7 @@ Install a C++17 compiler, Make and SDL3 development files. On macOS with Homebre
 make run
 ```
 
-To skip glow and scanlines, run `./build/sound-rescue --plain`. The original Raspberry Pi Zero W defaults to plain rendering.
+In source builds, press **O** on the mode selection or pause screen to toggle **Old School**. It adds glow and scanlines. It starts off on all devices and remembers your choice. Run `./build/sound-rescue --plain` to start with effects off and leave your saved preference untouched.
 
 ## Bell 47 playtest
 

@@ -1442,7 +1442,11 @@ inline void panel(lake::Frame& f){
     f.box(118,237,404,1,1,dark);
 }
 
-inline void selectMode(lake::Frame& f,Mode mode){
+inline const char* displayHint(bool oldSchool){
+    return oldSchool?"[O] OLD SCHOOL ON":"[O] OLD SCHOOL OFF";
+}
+
+inline void selectMode(lake::Frame& f,Mode mode,bool oldSchool){
     panel(f);
     f.text("SOUND RESCUE",320,66,4,1,true);
     f.text("1.0.0-RC.1",320,97,1,1,true,amber);
@@ -1456,7 +1460,8 @@ inline void selectMode(lake::Frame& f,Mode mode){
         f.text(i?"ONE CRASH OR 3 LOST ENDS YOUR MISSION":
                  "PRACTICE FLIGHT AND RESCUES WITHOUT CRASHES",159,y+31,1,1,false,ink);
     }
-    f.text("W S SELECT    ENTER FLY    TAB SCORES    ESC QUIT",320,254,1,1,true);
+    f.text("W S SELECT    ENTER FLY    TAB SCORES    ESC QUIT",320,246,1,1,true);
+    f.text(displayHint(oldSchool),320,263,1,1,true,amber);
 }
 
 inline void leaderboard(lake::Frame& f,const Game& g,const HighScores& scores){
@@ -1757,7 +1762,7 @@ inline void weatherLayer(lake::Frame& f,const Game& g,int cam){
     }
 }
 
-inline void draw(lake::Frame& f,const Game& g,const HighScores& scores){
+inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldSchool=false){
     f.canvas.invalidate();
     f.canvas.consumeRepaint();
     // Keep only the current panorama resident on the Pi.
@@ -1816,7 +1821,7 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores){
 
     if(g.stage==Stage::Complete){completeShift(f,g);return;}
     if(g.showScores){leaderboard(f,g,scores);return;}
-    if(g.stage==Stage::Select){selectMode(f,g.mode);return;}
+    if(g.stage==Stage::Select){selectMode(f,g.mode,oldSchool);return;}
     if(light>0&&!g.landed&&g.stage==Stage::Play)searchlight(f,g,cam,light);
     drawTour(f,g,cam);
     for(const auto& flock:g.birds.flocks)drawBirds(f,flock,cam);
@@ -1997,11 +2002,12 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores){
     if(g.paused&&g.tour.active&&!g.tour.impacted){
         // Leave both aircraft visible while inspecting the encounter.
         f.box(0,339,640,21,1,black);
-        f.text("PAUSED    ENTER RESUME   M MODES   ESC QUIT",320,346,1,1,true,amber);
+        f.text(std::string("PAUSED    ENTER RESUME   M MODES   ESC QUIT    ")+displayHint(oldSchool),320,346,1,1,true,amber);
     }else if(g.paused){
         f.box(124,126,392,90,.97,black);
         f.text("PAUSED",320,144,3,1,true);
-        f.text("ENTER RESUME   M MODES   ESC QUIT",320,182,1,1,true);
+        f.text("ENTER RESUME   M MODES   ESC QUIT",320,178,1,1,true);
+        f.text(displayHint(oldSchool),320,196,1,1,true,amber);
     }
 }
 } // namespace rescue

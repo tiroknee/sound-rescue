@@ -1,6 +1,6 @@
 # Standalone port
 
-The source is [PHOSPHOR a2bdb4f](https://github.com/tiroknee/phosphor/tree/a2bdb4f3d55b8a9222dbb458101089c68367af37). The original MIT notice is in [LICENSE](LICENSE). The local PHOSPHOR checkout also had a pending native optimization for the original Pi Zero W. The standalone host applies the same choice to omit glow and scanlines on that board.
+The source is [PHOSPHOR a2bdb4f](https://github.com/tiroknee/phosphor/tree/a2bdb4f3d55b8a9222dbb458101089c68367af37). The original MIT notice is in [LICENSE](LICENSE). The local PHOSPHOR checkout also had a pending native optimization for the original Pi Zero W. The standalone host now defaults to plain rendering on every board. Old School enables both glow and scanlines.
 
 [Amber8 v1.0.0-rc.1](https://github.com/tiroknee/amber8/tree/e48321b5dc4aea0d54a7d4bd370387fb39b711d3) core release headers, licenses, example and docs are under `vendor/amber8`. The header tree matches the tagged checkout. No sibling checkout is needed to build.
 

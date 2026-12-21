@@ -1,12 +1,20 @@
 #pragma once
 #include "rescue.hpp"
+#include <iostream>
 
 namespace rescue {
 enum Key { Up=256,Down,Enter,Escape,Erase,Tab };
 struct UI {
     HighScores scores;
     Game game;
-    bool quit=false;
+    bool quit=false,oldSchool=false;
+    std::filesystem::path displayPath;
+    void loadDisplay(const std::filesystem::path& path){
+        displayPath=path;
+        std::ifstream in(path);
+        std::string value;
+        oldSchool=(in>>value)&&value=="on";
+    }
     UI(){game.start(Mode::Free,true);}
     void previewBell47(){
         game=Game{};
@@ -40,6 +48,14 @@ struct UI {
             }
         }else if(k==Tab&&(game.stage==Stage::Select||game.stage==Stage::Over)){
             game.showScores=true;
+        }else if(k=='O'&&(game.stage==Stage::Select||game.paused)){
+            oldSchool=!oldSchool;
+            if(!displayPath.empty()){
+                std::ofstream out(displayPath);
+                out<<(oldSchool?"on":"off")<<'\n';
+                out.close();
+                if(!out)std::cerr<<"Could not save Old School setting\n";
+            }
         }else if(game.stage==Stage::Select){
             if(k==Escape)quit=true;
             else if(k==Enter)game.start(game.mode);
