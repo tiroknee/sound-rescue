@@ -48,8 +48,4 @@ mkdir "$dir"
 file "$dir/sound-rescue"
 cp LICENSE "$dir/"
 cp vendor/amber8/include/amber8/LICENSE "$dir/Amber8-LICENSE.txt"
-printf 'Sound Rescue %s (%s)\nRequires Raspberry Pi OS with SDL3 (libSDL3.so.0).\nRun ./sound-rescue from a graphical session. Use WASD to fly and Space for the basket.\n' "$version" "$arch" > "$dir/README.txt"
-COPYFILE_DISABLE=1 tar -czf "$stage/$name.tar.gz" -C "$stage" "$name"
-tar -xOzf "$stage/$name.tar.gz" "$name/sound-rescue" | cmp - "$dir/sound-rescue"
 bash tools/package-deb.sh "$1" "$dir"
-mv "$stage/$name.tar.gz" build/release/

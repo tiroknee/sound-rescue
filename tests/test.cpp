@@ -81,7 +81,7 @@ void regression(){
     fly(Key::unknown,3700);
     assert(g.paused);
     ui.press(Key::escape);
-    assert(ui.quit);
+    assert(!ui.quit&&!g.paused&&g.stage==Stage::Play);
 
     rescue::Game full;
     full.landed=false;
@@ -100,7 +100,6 @@ void regression(){
     full.lower=true;
     for(int i=0;i<100;++i)full.advance(.02);
     assert(!full.length&&full.hook<0&&full.aboard==6);
-    ui.quit=false;
     g=full;
     g.lower=false;
     g.x=rescue::home;
@@ -404,6 +403,19 @@ void regression(){
     ui.press(Key::m);
     assert(g.stage==Stage::Title&&g.mode==Mode::Arcade);
     ui.press(Key::escape);
+    assert(!ui.quit&&g.stage==Stage::Title);
+    amber8::Modifiers command,control;
+    command.meta=true;
+    control.control=true;
+#ifdef __APPLE__
+    ui.press(Key::q,control);
+    assert(!ui.quit);
+    ui.press(Key::q,command);
+#else
+    ui.press(Key::q,command);
+    assert(!ui.quit);
+    ui.press(Key::q,control);
+#endif
     assert(ui.quit);
     ui.quit=false;
 
@@ -606,7 +618,7 @@ void regression(){
     assert(g.entering(ui.scores));
     auto path=fs::path("build/rescue-test-scores");
     ui.scores.file=path;
-    for(auto k:{Key::m,Key::a,Key::x})ui.press(k);
+    for(auto k:{Key::m,Key::a,Key::q})ui.press(k);
     ui.press(Key::backspace);
     ui.press(Key::enter);
     assert(g.initials=="MA"&&!g.showScores);
@@ -632,7 +644,8 @@ void regression(){
     fly(Key::unknown,120);
     ui.press(Key::escape);
     assert(!g.entering(ui.scores)&&ui.scores.rows[1].points==0);
-    ui.press(Key::m);
+    ui.press(Key::escape);
+    assert(!ui.quit&&g.stage==Stage::Title);
     ui.press(Key::tab);
     assert(g.showScores&&g.stage==Stage::Title);
     ui.press(Key::escape);

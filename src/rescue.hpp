@@ -1444,6 +1444,13 @@ inline void panel(lake::Frame& f){
     for(int y:{59,189})panel.rect({22,y,404,1},amber8::Color{dark});
 }
 
+#ifdef __APPLE__
+constexpr const char* quitHint="CMD+Q QUIT";
+constexpr bool quitModifier(amber8::Modifiers mods){return mods.meta;}
+#else
+constexpr const char* quitHint="CTRL+Q QUIT";
+constexpr bool quitModifier(amber8::Modifiers mods){return mods.control;}
+#endif
 inline const char* displayHint(bool oldSchool){
     return oldSchool?"[O] OLD SCHOOL ON":"[O] OLD SCHOOL OFF";
 }
@@ -1455,7 +1462,7 @@ inline void splash(lake::Frame& f,bool oldSchool){
     f.text("SOUND RESCUE",323,57,7,1,true,dark);
     f.text("SOUND RESCUE",320,53,7,1,true,white);
     f.box(0,306,640,24,.88,black);
-    f.text(std::string("TAB HIGH SCORES     ")+displayHint(oldSchool)+"     ESC QUIT",320,315,1,1,true,mint);
+    f.text(std::string("TAB HIGH SCORES     ")+displayHint(oldSchool)+"     "+quitHint,320,315,1,1,true,mint);
 }
 
 inline void leaderboard(lake::Frame& f,const Game& g,const HighScores& scores){
@@ -1519,7 +1526,7 @@ inline void endShift(lake::Frame& f,const Game& g,const HighScores& scores){
            g.impact==Impact::Landing?"TAP S AND LET THE CHOPPER SETTLE":
            g.impact==Impact::Wall?"RETRACT THE BASKET AND CENTER OVER H":
            "KEEP THE CHOPPER CLEAR AND LOWER THE BASKET",320,209,1,1,true);
-    f.text("ENTER RETRY    M TITLE    TAB SCORES    ESC QUIT",320,254,1,1,true);
+    f.text("ENTER RETRY    M OR ESC TITLE    TAB SCORES",320,254,1,1,true);
 }
 
 inline void crashEffect(lake::Frame& f,const Game& g,int x,int y){
@@ -2025,11 +2032,11 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
     if(g.paused&&g.tour.active&&!g.tour.impacted){
         // Leave both aircraft visible while inspecting the encounter.
         f.box(0,339,640,21,1,black);
-        f.text(std::string("PAUSED    ENTER RESUME   M TITLE   ESC QUIT    ")+displayHint(oldSchool),320,346,1,1,true,amber);
+        f.text(std::string("PAUSED    ENTER OR ESC RESUME   M TITLE    ")+displayHint(oldSchool),320,346,1,1,true,amber);
     }else if(g.paused){
         f.box(124,126,392,90,.97,black);
         f.text("PAUSED",320,144,3,1,true);
-        f.text("ENTER RESUME   M TITLE   ESC QUIT",320,178,1,1,true);
+        f.text("ENTER OR ESC RESUME   M TITLE",320,178,1,1,true);
         f.text(displayHint(oldSchool),320,196,1,1,true,amber);
     }
 }

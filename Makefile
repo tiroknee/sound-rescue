@@ -42,8 +42,12 @@ package-armv6 package-arm64:
 
 package-pi: package-armv6 package-arm64
 
-release: test package-mac package-pi
+.PHONY: package-windows
+package-windows:
+	bash tools/package-windows.sh
+
+release: test package-mac package-windows package-pi
 	cd build/release && shasum -a 256 sound-rescue-$(VERSION)-macos-universal.zip \
-		sound-rescue-$(VERSION)-pi-armv6.tar.gz sound-rescue-$(VERSION)-pi-arm64.tar.gz \
+		sound-rescue-$(VERSION)-windows-x64.zip \
 		sound-rescue-$(VERSION)-armhf.deb sound-rescue-$(VERSION)-arm64.deb \
 		> SHA256SUMS && shasum -a 256 -c SHA256SUMS

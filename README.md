@@ -1,18 +1,16 @@
 # Sound Rescue
 
-Fly across Puget Sound, lower a swinging basket to survivors and carry up to six people to rooftop hospitals in Seattle or Suquamish. Each passenger counts when they reach the shelter door.
+**Six swimmers in Puget Sound. Six seats in your helicopter. And you're the BayWatch of Puget Sound!**
 
-This standalone C++17 game uses [Amber8 RC1](vendor/amber8/docs/USING-AMBER8.md) and SDL3. It grew out of the hidden rescue game in [PHOSPHOR](https://github.com/tiroknee/phosphor).
+Press **Return** to start your first rescue in Seattle. Fly with **WASD**, hover over a swimmer and hold **Space** to lower the basket. Once they're in, release **Space** to reel them aboard. Watch that swing!
 
-[Download RC2 for Mac](https://github.com/tiroknee/sound-rescue/releases/download/v1.0.0-rc.2/sound-rescue-1.0.0-rc.2-macos-universal.zip) · [Raspberry Pi downloads](https://github.com/tiroknee/sound-rescue/releases/tag/v1.0.0-rc.2) · [Release notes](RELEASE.md)
+![A helicopter lifting a swimmer from Puget Sound beside Seattle’s rooftop hospital](docs/screenshots/winch.png)
 
-![Seattle waterfront with a Bell 47 overhead](docs/screenshots/seattle.png)
+Got everyone? Fly back over the rooftop **H** with the basket up and tap **S** to land. Keep an eye on the shelter door. Each passenger counts as rescued the moment they walk through it.
 
-## Play
+[Download RC3 for Mac](https://github.com/tiroknee/sound-rescue/releases/download/v1.0.0-rc.3/sound-rescue-1.0.0-rc.3-macos-universal.zip) · [Windows x64](https://github.com/tiroknee/sound-rescue/releases/download/v1.0.0-rc.3/sound-rescue-1.0.0-rc.3-windows-x64.zip) · [Raspberry Pi downloads](https://github.com/tiroknee/sound-rescue/releases/tag/v1.0.0-rc.3) · [Release notes](RELEASE.md)
 
-Unzip the download and open **Sound Rescue.app**. The universal app targets macOS 11 or later on Apple silicon and Intel. SDL3 is included. This prerelease is ad hoc signed and has not been notarized. macOS may block the first launch.
-
-The title, rescue demo and local high scores cycle automatically. Press **Return** on any screen to start sortie 1.
+## Flight controls
 
 | Control | Action |
 | --- | --- |
@@ -20,7 +18,9 @@ The title, rescue demo and local high scores cycle automatically. Press **Return
 | A / D | Fly west or east. Seattle is east, Suquamish west. |
 | Space | Hold to lower the basket. Release to reel someone in. |
 | Shift | Boost. With a rider, fly steadily until the STEADY prompt before boosting. |
-| Esc | Pause. Enter resumes, M returns to the title, Esc again quits. |
+| Esc | Pause or resume flight. Go back from the demo, scores or mission summary. On the title screen, Esc does nothing. |
+| M | Return to the title from pause or the mission summary. |
+| Command+Q (Mac) / Ctrl+Q (Windows, Linux and Pi) | Quit from any screen. |
 | Tab | View local scores from the title or mission summary screen. |
 
 Fly the [20 sorties](ROADMAP.md) and then randomized advanced flights. One crash or three losses ends the mission. Each completed sortie forgives one loss. Countdowns start on sortie 6. Fly high until SCOUTING appears to avoid starting new timers. Watch for flares and avoid yellow tourist helicopters. A bird strike adds three people near the wreck. Their 90-second clocks start after surfacing within rescue range.
@@ -29,13 +29,19 @@ Each delivery earns 100 points plus the seconds left when caught. Deliver a whol
 
 ## From the flight deck
 
-| First pickup in Seattle | Fishing boat off Bainbridge Island |
+| Flying over Seattle | Fishing boat off Bainbridge Island |
 | --- | --- |
-| ![Swimmer reaching the basket](docs/screenshots/winch.png) | ![Boat sending up a distress flare](docs/screenshots/trawler.png) |
+| ![Seattle waterfront with a Bell 47 overhead](docs/screenshots/seattle.png) | ![Boat sending up a distress flare](docs/screenshots/trawler.png) |
 
 ![Night search during a thunderstorm](docs/screenshots/storm.png)
 
+## Install on Mac
+
+Unzip the download and open **Sound Rescue.app**. The universal app targets macOS 11 or later on Apple silicon and Intel. SDL3 is included. This prerelease is ad hoc signed and has not been notarized. macOS may block the first launch.
+
 ## Build from source
+
+This standalone C++17 game uses [Amber8 RC1](vendor/amber8/docs/USING-AMBER8.md) and SDL3. It grew out of the hidden rescue game in [PHOSPHOR](https://github.com/tiroknee/phosphor).
 
 Install a C++17 compiler, Make and SDL3 development files. On macOS with Homebrew, use `brew install sdl3 pkg-config`. On Linux, SDL3 must be visible to `pkg-config`.
 
@@ -53,6 +59,17 @@ Run `./build/sound-rescue --bell47` to start paused over Seattle in sortie 5. Pr
 
 `make test` runs the simulation and rendering checks without SDL. `make smoke` exercises SDL startup and presentation with the dummy video driver. See the [porting notes](PORTING.md) for sources and verification.
 
+## Install on Windows x64
+
+Starting with RC3, extract the entire `windows-x64.zip` archive and open **sound-rescue.exe**. Keep **SDL3.dll** beside it. The executable is unsigned.
+
+For a headless startup check, run these commands in a fresh PowerShell session in the extracted folder. A successful run returns 0.
+
+```powershell
+$env:SDL_VIDEO_DRIVER = "dummy"
+(Start-Process .\sound-rescue.exe -ArgumentList '--smoke' -Wait -PassThru).ExitCode
+```
+
 ## Install on Raspberry Pi OS Trixie
 
 Run `dpkg --print-architecture` on the Pi. Choose the matching installer from a release that includes Pi packages. The original Zero and Zero W use `armhf`. A Zero 2 W, Pi 3, 4 or 5 running a 64-bit OS uses `arm64`.
@@ -61,29 +78,29 @@ In the folder containing the downloaded installer, run the commands below. Repla
 
 ```sh
 sudo apt update
-sudo apt install ./sound-rescue-1.0.0-rc.2-armhf.deb
+sudo apt install ./sound-rescue-1.0.0-rc.3-armhf.deb
 ```
 
-For 64-bit systems use `sudo apt install ./sound-rescue-1.0.0-rc.2-arm64.deb` instead. The `./` tells APT to use the local file. APT gets missing dependencies such as SDL3 from your configured repositories.
+For 64-bit systems use `sudo apt install ./sound-rescue-1.0.0-rc.3-arm64.deb` instead. The `./` tells APT to use the local file. APT gets missing dependencies such as SDL3 from your configured repositories.
 
 Launch **Games → Sound Rescue** or run `sound-rescue` from a graphical session. Install a newer file the same way to upgrade. Remove the package with `sudo apt remove sound-rescue`. Personal scores and settings stay in your home directory.
 
 ## Release builds
 
-For every new version, update `VERSION` and run **`make release`** on macOS. This runs the game tests, builds the Mac ZIP, two Pi tarballs and both Debian packages and verifies their shared `build/release/SHA256SUMS`. It does not publish or deploy anything.
+For every new version, update `VERSION` and run **`make release`** on macOS. This runs the game tests, builds the Mac and Windows ZIPs and both Debian packages and verifies their shared `build/release/SHA256SUMS`. It does not publish or deploy anything.
 
 | File suffix | Target |
 | --- | --- |
 | `macos-universal.zip` | Apple silicon and Intel, macOS 11+ |
-| `armhf.deb`, `pi-armv6.tar.gz` | Original Pi Zero and Zero W, 32-bit Raspberry Pi OS |
-| `arm64.deb`, `pi-arm64.tar.gz` | Pi Zero 2 W and Pi 3/4/5, 64-bit Raspberry Pi OS |
-
-For a manual tarball install, first install the SDL3 runtime (`sudo apt install libsdl3-0`). Extract the matching archive with `tar -xzf <archive>`, enter the extracted folder and run `./sound-rescue` from a graphical session. Both builds link dynamically against Pi OS libraries and were built with SDL 3.2.10 headers.
+| `windows-x64.zip` | Windows x64, including SDL3.dll |
+| `armhf.deb` | Original Pi Zero and Zero W, 32-bit Raspberry Pi OS |
+| `arm64.deb` | Pi Zero 2 W and Pi 3/4/5, 64-bit Raspberry Pi OS |
 
 ### Build prerequisites
 
 - Mac builds use Apple's command line tools. `make app` uses local SDL3. `make package-mac` downloads and verifies SDL 3.4.20, embeds the universal framework and checks the extracted app.
-- `make package-pi` builds both Pi binaries with Clang and LLVM LLD and packages each as a tarball and a `.deb` using macOS bsdtar. Debian versions use `~rc.2` for `-rc.2` so the final release sorts later. The default `PI_TOOLCHAINS` directory is `../tiroknee/amber8/build/toolchains`. To use another Amber8 checkout, run `make release PI_TOOLCHAINS=/path/to/amber8/build/toolchains`. Use the SDK's `emsdk/upstream/bin/lld`, install `lld` on PATH or set `PI_LLD`.
+- `make package-windows` downloads LLVM-MinGW 20261215 (macOS universal, UCRT) and SDL 3.4.20 into `build/deps` and verifies their SHA-256 hashes. It builds a Windows GUI executable and checks the extracted ZIP for x64 binaries and missing runtime DLLs.
+- `make package-pi` builds both Pi binaries with Clang and LLVM LLD and packages each as a `.deb` using macOS bsdtar. Debian versions use `~rc.3` for `-rc.3` so the final release sorts later. The default `PI_TOOLCHAINS` directory is `../tiroknee/amber8/build/toolchains`. To use another Amber8 checkout, run `make release PI_TOOLCHAINS=/path/to/amber8/build/toolchains`. Use the SDK's `emsdk/upstream/bin/lld`, install `lld` on PATH or set `PI_LLD`.
 - Prepare the local snapshots once in the Amber8 checkout with `make pi-setup PI_HOST=user@zero` and `make arm64-setup ARM64_HOST=user@pi3` against matching Pi OS systems with g++ and SDL3 development files. These supply `pi-sysroot` and `arm64-sysroot`. Subsequent Pi builds run offline. The snapshots stay outside the archives.
 
 The release command checks the archived Pi executables byte for byte. Run `SDL_VIDEO_DRIVER=dummy ./sound-rescue --smoke` on each target to check startup separately. Confirm controls and rendering on hardware before claiming physical playtest coverage.

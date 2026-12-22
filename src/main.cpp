@@ -2,6 +2,9 @@
 #include <sdl3/input.hpp>
 #include <amber8/effects.hpp>
 #include <iostream>
+#ifdef _WIN32
+#include <SDL3/SDL_main.h>
+#endif
 
 static bool run(bool smoke,bool plain,bool preview){
     SDL_Window* window=nullptr;
@@ -16,8 +19,8 @@ static bool run(bool smoke,bool plain,bool preview){
         ui.previewBell47();
     }
     if(!smoke&&!preview)if(auto dir=SDL_GetPrefPath("tiroknee","Sound Rescue")){
-        ui.scores.load(std::filesystem::path(dir)/"scores.txt");
-        if(!plain)ui.loadDisplay(std::filesystem::path(dir)/"old-school.txt");
+        ui.scores.load(std::filesystem::u8path(dir)/"scores.txt");
+        if(!plain)ui.loadDisplay(std::filesystem::u8path(dir)/"old-school.txt");
         SDL_free(dir);
     }
     lake::Frame frame;
@@ -35,7 +38,7 @@ static bool run(bool smoke,bool plain,bool preview){
                 if(event.type==SDL_EVENT_KEY_UP)ui.game.key(*key,false);
                 else if(!event.key.repeat){
                     if(preview&&*key==amber8::Key::r&&!ui.game.entering(ui.scores))ui.previewBell47();
-                    else ui.press(*key);
+                    else ui.press(*key,amber8::sdl::modifiers(event.key.mod));
                 }
             }
         }

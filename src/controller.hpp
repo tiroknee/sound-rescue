@@ -97,7 +97,11 @@ struct UI {
         for(int i=0;i<341;++i)game.advance(1./60);
         game.pause();
     }
-    void press(Key k){
+    void press(Key k,amber8::Modifiers mods={}){
+        if(k==Key::q&&quitModifier(mods)){
+            quit=true;
+            return;
+        }
         if(game.stage==Stage::Title&&k==Key::escape&&showingDemo()){
             title();
         }else if(game.stage==Stage::Title&&(k==Key::tab||(game.showScores&&k==Key::escape))){
@@ -132,16 +136,15 @@ struct UI {
                 if(!out)std::cerr<<"Could not save Old School setting\n";
             }
         }else if(game.stage==Stage::Title){
-            if(k==Key::escape)quit=true;
+            return;
         }else if(game.stage==Stage::Play&&k>=Key::digit0&&k<=Key::digit6){
             game.skyPreview=int(k)-int(Key::digit0);
             if(k==Key::digit0)game.weatherPreview=-1;
         }else if(game.stage==Stage::Play&&k==Key::v){
             game.cycleWeather();
         }else if(game.stage==Stage::Over||game.paused){
-            if(k==Key::escape)quit=true;
-            else if(k==Key::m)title();
-            else if(k==Key::enter){
+            if(k==Key::m||(k==Key::escape&&game.stage==Stage::Over))title();
+            else if(k==Key::enter||k==Key::escape){
                 if(game.paused)game.paused=false;
                 else game.start(Mode::Arcade);
             }
