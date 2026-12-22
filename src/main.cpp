@@ -63,7 +63,7 @@ int main(int argc,char** argv){
     for(int i=1;i<argc;++i){
         std::string_view arg=argv[i];
         if(arg=="--version"){
-            std::cout<<"Sound Rescue 1.0.0-rc.1\n";
+            std::cout<<"Sound Rescue " SOUND_RESCUE_VERSION "\n";
             return 0;
         }
         if(arg=="--smoke")smoke=true;

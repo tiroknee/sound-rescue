@@ -1,0 +1,1 @@
+For every new Sound Rescue version, update VERSION and run `make release` to build and verify the universal Mac ZIP, both Pi tarballs and both Pi Debian installers (ARMv6 armhf and ARM64 arm64) together. See README.md for toolchain setup.

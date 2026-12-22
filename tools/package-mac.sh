@@ -25,13 +25,12 @@ app="$stage/Sound Rescue.app"
 contents="$app/Contents"
 exe="$contents/MacOS/sound-rescue"
 mkdir -p "$contents"/{MacOS,Resources,Frameworks}
-cp src/Info.plist "$contents/"
-plutil -lint "$contents/Info.plist"
+bash tools/app-info.sh "$contents/Info.plist"
 ditto "$deps/SDL3.framework" "$contents/Frameworks/SDL3.framework"
 cp "$deps/SDL3-LICENSE.txt" "$contents/Resources/"
 cp LICENSE "$contents/Resources/Sound-Rescue-LICENSE.txt"
 cp vendor/amber8/include/amber8/LICENSE "$contents/Resources/Amber8-LICENSE.txt"
-"${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
+"${CXX:-c++}" -DSOUND_RESCUE_VERSION="\"$version\"" -std=c++17 -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
     -Isrc -Ivendor/amber8/include -Ivendor/amber8/backends -F"$deps" src/main.cpp -framework SDL3 \
     -Wl,-rpath,@executable_path/../Frameworks -o "$exe"
 for arch in arm64 x86_64; do lipo -archs "$exe" | grep -qw "$arch"; done
@@ -46,5 +45,5 @@ codesign --verify --deep --strict "$testapp"
 SDL_VIDEO_DRIVER=dummy "$testapp/Contents/MacOS/sound-rescue" --smoke
 SDL_VIDEO_DRIVER=dummy "$testapp/Contents/MacOS/sound-rescue" --smoke --bell47 --plain
 mv "$stage/$archive" build/release/
-(cd build/release && shasum -a 256 "$archive" > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+(cd build/release && shasum -a 256 "$archive" > "$archive.sha256" && shasum -a 256 -c "$archive.sha256")
 echo "Verified $testapp"
