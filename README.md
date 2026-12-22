@@ -12,7 +12,7 @@ This standalone C++17 game uses [Amber8 RC1](vendor/amber8/docs/USING-AMBER8.md)
 
 Unzip the download and open **Sound Rescue.app**. The universal app targets macOS 11 or later on Apple silicon and Intel. SDL3 is included. This prerelease is ad hoc signed and has not been notarized. macOS may block the first launch.
 
-Choose **1** for Free Play or **2** for Arcade and press **Enter**.
+In the current source build, the title, rescue demo and local high scores cycle automatically. Press **Return** on any screen to start sortie 1. The RC1 download still uses the original mode menu.
 
 | Control | Action |
 | --- | --- |
@@ -20,12 +20,10 @@ Choose **1** for Free Play or **2** for Arcade and press **Enter**.
 | A / D | Fly west or east. Seattle is east, Suquamish west. |
 | Space | Hold to lower the basket. Release to reel someone in. |
 | Shift | Boost. With a rider, fly steadily until the STEADY prompt before boosting. |
-| Esc | Pause. Enter resumes, M returns to modes, Esc again quits. |
-| Tab | View local scores from the mode or mission summary screen. |
+| Esc | Pause. Enter resumes, M returns to the title, Esc again quits. |
+| Tab | View local scores from the title or mission summary screen. |
 
-In **Free Play**, practice without crashes or timers. The original 24-person route repeats after delivery.
-
-In **Arcade**, fly the [20 sorties](ROADMAP.md) and then randomized advanced flights. One crash or three losses ends the mission. Each completed sortie forgives one loss. Countdowns start on sortie 6. Fly high until SCOUTING appears to avoid starting new timers. Watch for flares and avoid yellow tourist helicopters. A bird strike adds three people near the wreck. Their 90-second clocks start after surfacing within rescue range.
+Fly the [20 sorties](ROADMAP.md) and then randomized advanced flights. One crash or three losses ends the mission. Each completed sortie forgives one loss. Countdowns start on sortie 6. Fly high until SCOUTING appears to avoid starting new timers. Watch for flares and avoid yellow tourist helicopters. A bird strike adds three people near the wreck. Their 90-second clocks start after surfacing within rescue range.
 
 Each delivery earns 100 points plus the seconds left when caught. Deliver a whole group for another 250. A perfect sortie adds 1,000. Night adds 25%. A boarding gives nearby people with active timers up to 15 extra seconds. Scores are saved in SDL's per-user preferences folder for Sound Rescue.
 
@@ -45,7 +43,7 @@ Install a C++17 compiler, Make and SDL3 development files. On macOS with Homebre
 make run
 ```
 
-In source builds, press **O** on the mode selection or pause screen to toggle **Old School**. It adds glow and scanlines. It starts off on all devices and remembers your choice. Run `./build/sound-rescue --plain` to start with effects off and leave your saved preference untouched.
+In source builds, press **O** on the title or pause screen to toggle **Old School**. It adds glow and scanlines. It starts off on all devices and remembers your choice. Run `./build/sound-rescue --plain` to start with effects off and leave your saved preference untouched.
 
 ## Bell 47 playtest
 

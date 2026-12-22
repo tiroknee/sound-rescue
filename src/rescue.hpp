@@ -7,6 +7,7 @@
 #include "rescue_coast.hpp"
 
 namespace rescue {
+using amber8::Key;
 constexpr int westPad=110, home=width-westPad, roof=216, water=310, capacity=6;
 struct Station {
     int x,exitDir;
@@ -62,7 +63,7 @@ struct Toss {
 };
 
 enum class Mode {Free,Arcade};
-enum class Stage {Select,Play,Crash,Complete,Over};
+enum class Stage {Title,Play,Crash,Complete,Over};
 enum class Impact {None,Water,Vessel,Wall,Landing,Bird,Helicopter};
 
 struct Flock {
@@ -482,6 +483,7 @@ struct Game {
         return mode==Mode::Arcade?int(sortie().weather):0;
     }
     const Forecast& forecast()const{return forecasts[weatherIndex()];}
+    double windDrift()const{return 16*forecast().air.wind;}
     void cycleWeather(){weatherPreview=(weatherIndex()+1)%int(std::size(forecasts));}
     Mode mode=Mode::Free;
     Stage stage=Stage::Play;
@@ -498,7 +500,7 @@ struct Game {
         mode=choice;
         campaignSeed=birds.seed;
         if(mode==Mode::Arcade)arrangeSites();
-        stage=select?Stage::Select:Stage::Play;
+        stage=select?Stage::Title:Stage::Play;
     }
     void arrangeSites(){
         plan=planFor(level);
@@ -606,14 +608,15 @@ struct Game {
         if(stage!=Stage::Play)return;
         paused=true;w=a=s=d=lower=boost=false;
     }
-    void key(int k,bool down){
+    void key(Key k,bool down){
         if(paused||stage!=Stage::Play)return;
         switch(k){
-            case 'W':w=down;break;
-            case 'A':a=down;break;
-            case 'S':s=down;break;
-            case 'D':d=down;break;
-            case ' ':lower=down;break;
+            case Key::w:w=down;break;
+            case Key::a:a=down;break;
+            case Key::s:s=down;break;
+            case Key::d:d=down;break;
+            case Key::space:lower=down;break;
+            default:break;
         }
     }
     // A whole vessel (or the wreck pair) takes one slot, even if a rider
@@ -799,9 +802,9 @@ struct Game {
         double oldV=vx,oldBasket=basketX();
         double wind=forecast().air.wind;
         double thrust=(boost?fast:cruise)*(int(d)-int(a));
-        vx+=(thrust+16*wind-vx)*(1-exp(-6*dt));
+        vx+=(thrust+windDrift()-vx)*(1-exp(-6*dt));
         vy+=(110*(int(s)-int(w))-vy)*(1-exp(-8*dt));
-        if(std::abs(vx-16*wind)>10)left=vx-16*wind<0;
+        if(std::abs(vx-windDrift())>10)left=vx-16*wind<0;
         double nx=x+vx*dt,ny=y+vy*dt;
         x=std::clamp(nx,46.,width-46.);
         if(nx!=x)vx=0;
@@ -991,7 +994,7 @@ inline int skyIndex(const Game& g){
     return g.mode==Mode::Arcade?int(g.sortie().light):int(Dusk);
 }
 
-inline std::vector<lake::Color> panorama(const Lighting& sky){
+inline amber8::Canvas panorama(const Lighting& sky){
     lake::Frame east,west;
     east.landscape(sky.hour,0,sky.lights>.5?2.35:.12);
     double stars=sky.strength==0?1:sky.lights;
@@ -1032,14 +1035,14 @@ inline std::vector<lake::Color> panorama(const Lighting& sky){
         auto row=panel->pixels+640*y;
         result.insert(result.end(),row,row+640);
     }
-    auto pixels=coast::extend(result,stars);
+    auto panoramaCanvas=coast::extend(result,stars);
     // Grade the distant terrain once, leaving lamps, stars and bright
     // reflections intact. Foreground rescue targets keep their own palette.
     if(sky.strength)for(int y=0;y<lake::H;++y){
         double horizon=lake::smooth(y/220.);
         double wash=sky.strength*(y>=coast::shore?.32:.65+.35*horizon);
         for(int x=0;x<coast::stride;++x){
-            auto& pixel=pixels[y*coast::stride+x];
+            auto& pixel=panoramaCanvas.data()[y*coast::stride+x];
             int peak=std::max({pixel>>16,(pixel>>8)&255,pixel&255});
             if(peak>180)continue;
             double shade=1-lake::smooth((peak-105)/75.);
@@ -1047,7 +1050,7 @@ inline std::vector<lake::Color> panorama(const Lighting& sky){
             pixel=lake::mix(pixel,sky.tint,wash*shade);
         }
     }
-    return pixels;
+    return panoramaCanvas;
 }
 
 // The same bright head and life vest identify a survivor from water to shelter.
@@ -1057,9 +1060,8 @@ struct Survivor {
     int x,y;
     double opacity=1;
     void limb(int ax,int ay,int bx,int by,lake::Color color)const{
-        int n=std::max({1,std::abs(bx-ax),std::abs(by-ay)});
-        for(int i=0;i<=n;++i)
-            f.box(x+ax+(bx-ax)*i/n,y+ay+(by-ay)*i/n,1,1,opacity,color);
+        f.canvas.line({x+ax,y+ay},{x+bx,y+by},amber8::Color{color},
+                      amber8::StrokeWidth{1},amber8::Opacity{opacity});
     }
     void body()const{
         f.box(x-2,y-1,5,8,.95*opacity,black);
@@ -1436,32 +1438,24 @@ inline const char* localHint(const Game& g){
 
 inline void panel(lake::Frame& f){
     f.box(0,0,640,360,.38,black);
-    f.box(96,48,448,236,1,teal);
-    f.box(98,50,444,232,1,black);
-    f.box(118,107,404,1,1,dark);
-    f.box(118,237,404,1,1,dark);
+    auto panel=f.canvas.region({96,48,448,236});
+    panel.clear(amber8::Color{black});
+    panel.outline(panel.bounds(),amber8::Color{teal},amber8::StrokeWidth{2});
+    for(int y:{59,189})panel.rect({22,y,404,1},amber8::Color{dark});
 }
 
 inline const char* displayHint(bool oldSchool){
     return oldSchool?"[O] OLD SCHOOL ON":"[O] OLD SCHOOL OFF";
 }
 
-inline void selectMode(lake::Frame& f,Mode mode,bool oldSchool){
-    panel(f);
-    f.text("SOUND RESCUE",320,66,4,1,true);
-    f.text("1.0.0-RC.1",320,97,1,1,true,amber);
-    for(int i=0;i<2;++i){
-        bool chosen=(mode==Mode::Arcade)==bool(i);
-        int y=121+i*55;
-        if(chosen)f.box(118,y,404,47,1,mint);
-        auto ink=chosen?black:mint;
-        if(chosen)f.text(">",130,y+9,2,1,false,ink);
-        f.text(i?"2  ARCADE":"1  FREE PLAY",159,y+9,2,1,false,ink);
-        f.text(i?"ONE CRASH OR 3 LOST ENDS YOUR MISSION":
-                 "PRACTICE FLIGHT AND RESCUES WITHOUT CRASHES",159,y+31,1,1,false,ink);
-    }
-    f.text("W S SELECT    ENTER FLY    TAB SCORES    ESC QUIT",320,246,1,1,true);
-    f.text(displayHint(oldSchool),320,263,1,1,true,amber);
+inline void splash(lake::Frame& f,bool oldSchool){
+    f.box(0,24,640,100,.86,black);
+    f.box(46,32,548,2,1,teal);
+    f.box(46,114,548,2,1,teal);
+    f.text("SOUND RESCUE",323,57,7,1,true,dark);
+    f.text("SOUND RESCUE",320,53,7,1,true,white);
+    f.box(0,306,640,24,.88,black);
+    f.text(std::string("TAB HIGH SCORES     ")+displayHint(oldSchool)+"     ESC QUIT",320,315,1,1,true,mint);
 }
 
 inline void leaderboard(lake::Frame& f,const Game& g,const HighScores& scores){
@@ -1474,11 +1468,11 @@ inline void leaderboard(lake::Frame& f,const Game& g,const HighScores& scores){
         f.text(std::to_string(i+1),159,y,2,1,false,ink);
         f.text(row.points?row.name:"---",225,y,2,1,false,ink);
         std::string value=row.points?std::to_string(row.points):"---";
-        f.text(value,481-12*int(value.size()),y,2,1,false,ink);
+        f.rightText(value,479,y,2,ink);
         if(i==g.scoreRank)f.text(">",130,y,2,1,false,amber);
     }
     f.text(scores.saveFailed?"SAVE FAILED   SESSION ONLY      ESC BACK":
-           g.stage==Stage::Over?"ENTER RETRY    M MODES    ESC BACK":"TAB OR ESC BACK",320,254,1,1,true);
+           g.stage==Stage::Over?"ENTER RETRY    M TITLE    ESC BACK":"TAB OR ESC BACK",320,254,1,1,true);
 }
 
 inline void completeShift(lake::Frame& f,const Game& g){
@@ -1525,7 +1519,7 @@ inline void endShift(lake::Frame& f,const Game& g,const HighScores& scores){
            g.impact==Impact::Landing?"TAP S AND LET THE CHOPPER SETTLE":
            g.impact==Impact::Wall?"RETRACT THE BASKET AND CENTER OVER H":
            "KEEP THE CHOPPER CLEAR AND LOWER THE BASKET",320,209,1,1,true);
-    f.text("ENTER RETRY    M MODES    TAB SCORES    ESC QUIT",320,254,1,1,true);
+    f.text("ENTER RETRY    M TITLE    TAB SCORES    ESC QUIT",320,254,1,1,true);
 }
 
 inline void crashEffect(lake::Frame& f,const Game& g,int x,int y){
@@ -1533,10 +1527,8 @@ inline void crashEffect(lake::Frame& f,const Game& g,int x,int y){
     bool wet=g.impact==Impact::Water;
     int dir=g.left?1:-1;
     auto puff=[&](double u,double v,int radius,double alpha,lake::Color color){
-        for(int j=-radius;j<=radius;++j){
-            int w=int(sqrt(radius*radius-j*j));
-            f.box(u-w,v+j,2*w+1,1,alpha,color);
-        }
+        f.canvas.circle({int(std::lround(u)),int(std::lround(v))},radius,
+                        amber8::Color{color},amber8::Opacity{alpha});
     };
     // Expanding flash and separate smoke plumes, all on the crash clock.
     for(int i=0;i<12;++i){
@@ -1611,6 +1603,27 @@ inline void drawBirds(lake::Frame& f,const Flock& flock,int cam){
     }
 }
 
+// Compile readable artwork into Amber8's LSB-first color and opacity planes.
+template<unsigned W,unsigned H>
+constexpr auto artwork(const std::array<std::string_view,H>& rows,std::string_view shades){
+    amber8::Sprite<W,H,3,true> image;
+    for(unsigned y=0;y<H;++y){
+        if(rows[y].size()>W)throw "Sprite row too wide";
+        for(unsigned x=0;x<rows[y].size();++x){
+            if(rows[y][x]==' ')continue;
+            auto index=shades.find(rows[y][x]);
+            if(index>=8)throw "Unknown sprite color";
+            unsigned i=y*W+x;
+            image.data[image.bytes+i/8]|=1u<<(i%8);
+            for(unsigned bit=0;bit<3;++bit)if(index&(1u<<bit)){
+                unsigned pos=i*3+bit;
+                image.data[pos/8]|=1u<<(pos%8);
+            }
+        }
+    }
+    return image;
+}
+
 inline void drawTour(lake::Frame& f,const Game& g,int cam){
     const auto& t=g.tour;
     if(!t.active)return;
@@ -1675,7 +1688,7 @@ inline void drawTour(lake::Frame& f,const Game& g,int cam){
     p(-r,-13,r*2+1,1,ice);
     p(-r,-13,3,1,red);p(r-2,-13,3,1,red);
     // Bubble canopy and three headsets.
-    static constexpr char glass[][18]={
+    static constexpr auto canopy=artwork<17,12>({
         "      iiiiii     ",
         "    iiCCCCCCii   ",
         "   iCCcbbaaaaci  ",
@@ -1687,16 +1700,14 @@ inline void drawTour(lake::Frame& f,const Game& g,int cam){
         "cbaaaaaaaaaaaaabc",
         "cbaaaaaaaaaaaaabc",
         " cbaaaaaaaaaaabc ",
-        " caaaaaaaaaaaabc ",
-        "  YYYYYYYYYYYYY  ",
-        "   yyyyyyyyyyy   ",
-        "    rrrrrrrrrr   ",
-        "      ggggggg    "};
-    for(int j=0;j<16;++j)for(int i=0;i<17;++i){
-        char c=glass[j][i];if(c==' ')continue;
-        p(i-16,j-8,1,1,c=='i'?ice:c=='C'?rim:c=='c'?0x3d9dc4:c=='b'?0x186085:
-            c=='a'?0x0a334d:c=='Y'?sun:c=='y'?lemon:c=='r'?red:gold);
-    }
+        " caaaaaaaaaaaabc "},"iCcba");
+    static constexpr amber8::Ramp colors{amber8::Color{ice},amber8::Color{rim},
+        amber8::Color{0x3d9dc4},amber8::Color{0x186085},amber8::Color{0x0a334d}};
+    amber8::SpriteStyle style;
+    if(t.dir>=0)style.flip=amber8::Flip::Horizontal;
+    canopy.draw(f.canvas,{t.dir<0?x-16:x,y-8},colors,style);
+    p(-14,4,13,1,sun);p(-13,5,11,1,lemon);
+    p(-12,6,10,1,red);p(-10,7,7,1,gold);
     for(int i=0;i<3;++i){
         int u=-12+4*i,v=i==1?-3:-2;
         p(u,v,3,4,shade);p(u,v,2,1,ice);p(u,v+1,2,2,0xffbc77);
@@ -1762,12 +1773,12 @@ inline void weatherLayer(lake::Frame& f,const Game& g,int cam){
     }
 }
 
-inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldSchool=false){
+inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldSchool=false,bool demo=false){
     f.canvas.invalidate();
     f.canvas.consumeRepaint();
     // Keep only the current panorama resident on the Pi.
     static int cached=-1;
-    static std::vector<lake::Color> background;
+    static amber8::Canvas background{0,0};
     int index=skyIndex(g);
     const auto& sky=skies[index];
     double light=sky.lights;
@@ -1777,7 +1788,7 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
     }
     int cam=g.camera();
     for(int y=0;y<360;++y)
-        std::copy_n(background.begin()+coast::stride*y+cam/3,640,f.pixels+640*y);
+        std::copy_n(background.data()+coast::stride*y+cam/3,640,f.pixels+640*y);
     coast::activity(f,cam/3,g.time);
     vessels(f,g,cam);
     weatherLayer(f,g,cam);
@@ -1821,7 +1832,6 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
 
     if(g.stage==Stage::Complete){completeShift(f,g);return;}
     if(g.showScores){leaderboard(f,g,scores);return;}
-    if(g.stage==Stage::Select){selectMode(f,g.mode,oldSchool);return;}
     if(light>0&&!g.landed&&g.stage==Stage::Play)searchlight(f,g,cam,light);
     drawTour(f,g,cam);
     for(const auto& flock:g.birds.flocks)drawBirds(f,flock,cam);
@@ -1839,19 +1849,24 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
     auto aircraft=[&](int x,int y,int w,int h,lake::Color color){
         auto edge=[](int n){return (5*n+2)/4;};
         int dx=g.left?edge(x)-25:25-edge(x+w);
-        for(int i=dx;i<dx+edge(x+w)-edge(x);++i)
-            f.box(cx+i,cy-25+edge(y)+round(i*pitch),1,edge(y+h)-edge(y),1,color);
+        // A horizontal run only needs a new rectangle where the pitch steps.
+        int end=dx+edge(x+w)-edge(x);
+        while(dx<end){
+            int rise=int(round(dx*pitch)),next=dx+1;
+            while(next<end&&int(round(next*pitch))==rise)++next;
+            f.canvas.rect({cx+dx,cy-25+edge(y)+rise,next-dx,edge(y+h)-edge(y)},amber8::Color{color});
+            dx=next;
+        }
     };
-    auto sprite=[&](int x,int y,std::initializer_list<std::string_view> rows,bool dolphin=false){
-        constexpr lake::Color palette[]={black,dark,teal,mint,white,amber};
+    // The moving aircraft needs fractional scaling and per-column pitch.
+    auto airframe=[&](int x,int y,std::initializer_list<std::string_view> rows){
+        constexpr lake::Color palette[]={black,dark,teal,mint,white};
         for(auto row:rows){
-            int u=x;
-            for(char c:row){
-                if(c!=' '){
-                    if(dolphin)aircraft(u,y,1,1,palette[c-'0']);
-                    else f.box(u,y,1,1,1,palette[c-'0']);
-                }
-                ++u;
+            for(int i=0;i<int(row.size());){
+                int end=i+1;
+                while(end<int(row.size())&&row[end]==row[i])++end;
+                if(row[i]!=' ')aircraft(x+i,y,end-i,1,palette[row[i]-'0']);
+                i=end;
             }
             ++y;
         }
@@ -1869,7 +1884,7 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
     aircraft(20,2,5,3,teal);
     aircraft(22,4,1,4,mint);
     if(fmod(g.time,1.)<.35)aircraft(21,0,2,2,amber);
-    sprite(44,2,{
+    airframe(44,2,{
         "       44444",
         "      33332",
         "     33332",
@@ -1883,8 +1898,8 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
         " 3200222003",
         "  30202023",
         "   300203",
-        "    3333"},true);
-    sprite(0,6,{
+        "    3333"});
+    airframe(0,6,{
         "                  34444444",
         "                33221111223",
         "             3444443333333333",
@@ -1900,7 +1915,7 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
         "     222222222222222344442110",
         "        1111111111111111110",
         "           00000003444300",
-        "                   232"},true);
+        "                   232"});
     // Spin the enclosed tail fan.
     for(int i=-3;i<=3;++i)aircraft(49+int(round(i*cos(g.time*24))),
                                   12+int(round(i*sin(g.time*24))),1,1,white);
@@ -1930,20 +1945,28 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
     if(g.length>0){
         int bx=int(std::round(g.basketX()))-cam,by=int(std::round(g.basketY()));
         f.box(bx-4,by-3,8,6,1,black);
-        if(g.hook>=0){
-            passenger(f,g,bx,by,cam);
-            sprite(bx-4,by-1,{"44444444","3      3"," 3    3","  4444"});
-        }else sprite(bx-4,by-3,{"   44","  3  3","44444444","3      3"," 3    3","  4444"});
+        static constexpr auto basket=artwork<8,4>({"WWWWWWWW","M      M"," M    M","  WWWW"},"MW");
+        static constexpr auto handle=artwork<8,2>({"   WW","  M  M"},"MW");
+        static constexpr amber8::Ramp colors{amber8::Color{mint},amber8::Color{white}};
+        if(g.hook>=0)passenger(f,g,bx,by,cam);
+        else handle.draw(f.canvas,{bx-4,by-3},colors,{});
+        basket.draw(f.canvas,{bx-4,by-1},colors,{});
     }
     for(double pos:g.runners)if(pos)runner(f,int(round(pos))-cam,pos-g.x);
+    if(g.stage==Stage::Title){splash(f,oldSchool);return;}
     f.box(0,0,640,37,.82,black);
     f.text("RESCUED "+std::to_string(g.saved),14,12,2);
     if(g.weatherPreview>=0||g.forecast().air.sky!=effects::Clear){
-        std::string label=std::string(g.weatherPreview>=0?"TEST   ":"")+g.forecast().label;
-        f.box(618-int(label.size())*6,54,int(label.size())*6+14,14,.75,black);
-        f.text(label,625-int(label.size())*6,57,1,1,false,white);
+        std::string label;
+        if(demo)label=std::string(sky.name)+"   ";
+        else if(g.weatherPreview>=0)label="TEST   ";
+        label+=g.forecast().label;
+        int width=amber8::font::width(label)+15;
+        f.box(632-width,54,width,14,.75,black);
+        f.rightText(label,624,57,1,white);
     }
-    if(g.skyPreview)f.text(std::string("TEST ")+sky.name,320,12,2,1,true,amber);
+    if(demo)f.text(g.boost?(g.a?"DEMO  << BOOST":"DEMO  BOOST >>"):"DEMO",320,12,2,1,true,amber);
+    else if(g.skyPreview)f.text(std::string("TEST ")+sky.name,320,12,2,1,true,amber);
     else f.text(g.landed?(g.mode==Mode::Arcade?sky.name:"SOUND RESCUE"):coast::location(g.x),320,12,2,1,true);
     f.text("ABOARD "+std::to_string(g.aboard)+"/6",502,12,2);
     auto base=nearest(g.x);
@@ -1972,7 +1995,7 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
             std::string label=first==Game::tourists?"TOUR":Game::isRaft(first)?"RAFT":first==Game::trawler?"BOAT":
                               first==Game::ferry?"FERRY":first==1&&g.has(1)?"WRECK":"SWIM";
             label+=" "+std::to_string(int(ceil(left)))+"S";
-            right-=int(label.size())*6;
+            right-=amber8::font::width(label)+1;
             f.text(label,right,42,1,1,false,left<=30?amber:mint);
             right-=14;
         }
@@ -2002,11 +2025,11 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
     if(g.paused&&g.tour.active&&!g.tour.impacted){
         // Leave both aircraft visible while inspecting the encounter.
         f.box(0,339,640,21,1,black);
-        f.text(std::string("PAUSED    ENTER RESUME   M MODES   ESC QUIT    ")+displayHint(oldSchool),320,346,1,1,true,amber);
+        f.text(std::string("PAUSED    ENTER RESUME   M TITLE   ESC QUIT    ")+displayHint(oldSchool),320,346,1,1,true,amber);
     }else if(g.paused){
         f.box(124,126,392,90,.97,black);
         f.text("PAUSED",320,144,3,1,true);
-        f.text("ENTER RESUME   M MODES   ESC QUIT",320,178,1,1,true);
+        f.text("ENTER RESUME   M TITLE   ESC QUIT",320,178,1,1,true);
         f.text(displayHint(oldSchool),320,196,1,1,true,amber);
     }
 }

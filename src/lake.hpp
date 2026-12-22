@@ -54,8 +54,17 @@ struct Frame {
         style.spacing=amber8::Spacing{space};
         style.color=amber8::Color{col};
         style.opacity=amber8::Opacity{std::clamp(a,0.,1.)};
-        if(center)x-=amber8::font::width(str,style)/2;
+        // Keep the original rightward half-pixel bias for odd-width labels.
+        if(center&&z%2)x-=amber8::font::width(str,style)/2;
+        else if(center)style.horizontal=amber8::HorizontalAlign::Center;
         canvas.text(str,amber8::Point{x,y},style);
+    }
+    void rightText(std::string_view str,int right,int y,int scale,Color color){
+        amber8::TextStyle style;
+        style.scale=amber8::Scale{scale};
+        style.color=amber8::Color{color};
+        style.horizontal=amber8::HorizontalAlign::Right;
+        canvas.text(str,amber8::Point{right,y},style);
     }
     void moon(double angle,double opacity){
         if(opacity<=0||cos(angle)>.998)return;

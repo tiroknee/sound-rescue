@@ -6,12 +6,16 @@ The source is [PHOSPHOR a2bdb4f](https://github.com/tiroknee/phosphor/tree/a2bdb
 
 | File | Purpose |
 | --- | --- |
-| src/rescue.hpp, src/rescue_coast.hpp | Flight physics, rescue simulation, scoring, coastline and drawing |
+| src/rescue.hpp, src/rescue_coast.hpp | Flight physics, rescue simulation, scoring, offscreen coastline canvas, lines, circles, panel regions and masked sprites |
 | src/campaign.hpp | Starting roster, vessels, lighting, weather and air traffic for each sortie |
 | src/lake.hpp, src/effects.hpp | Seattle scenery and weather adapted from lake, living and effects. Amber8 Canvas owns the pixels and draws rectangles and text. |
 | src/controller.hpp | Mode selection, pause, score entry and retry separated from the clock |
-| src/main.cpp | SDL3 input, per-user score path, Amber8 effects and texture presentation |
+| src/main.cpp | Amber8 SDL3 key translation, per-user score path, Amber8 effects and SDL3 texture presentation |
 | tests/test.cpp | Adapted PHOSPHOR regressions and campaign checks |
+
+The experimental SDL3 input header under `vendor/amber8/backends` comes from the same RC1 revision. The host retains SDL's resizable letterbox display because Amber8's display adapter uses integer scaling and sets a minimum window size. Shift remains an independent boost modifier, including while pressing Tab.
+
+The Bell 47 canopy and rescue basket use compile-time packed Amber8 sprites. The four solid canopy trim rows use rectangles so the glass fits the eight-color ramp. The player aircraft still needs per-column pitch and fractional scaling. Odd-width labels retain the original centering rule to avoid a one-pixel shift.
 
 ## Verification on macOS
 

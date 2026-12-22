@@ -23,18 +23,14 @@ inline const char* location(double x){
 }
 
 struct Coast {
-    std::vector<lake::Color> pixels=std::vector<lake::Color>(stride*lake::H);
+    amber8::Canvas canvas{stride,lake::H};
     uint32_t seed=1984;
     int roll(int n){seed=seed*1664525u+1013904223u;return (seed>>8)%n;}
     void box(int x,int y,int w,int h,lake::Color color){
-        int l=std::max(0,x),r=std::min(stride,x+w);
-        if(l>=r)return;
-        for(int j=std::max(0,y);j<std::min(lake::H,y+h);++j)
-            std::fill(pixels.begin()+stride*j+l,pixels.begin()+stride*j+r,color);
+        if(w>0&&h>0)canvas.rect({x,y,w,h},amber8::Color{color});
     }
     void line(int x,int y,int endX,int endY,lake::Color color,int weight=1){
-        int dx=endX-x,dy=endY-y,n=std::max({1,std::abs(dx),std::abs(dy)});
-        for(int i=0;i<=n;++i)box(x+dx*i/n,y+dy*i/n,weight,weight,color);
+        canvas.line({x,y},{endX,endY},amber8::Color{color},amber8::StrokeWidth{weight});
     }
     void range(){
         // Broken snow line, then two overlapping foothills. Leave a channel
@@ -167,7 +163,7 @@ struct Coast {
             for(int x=0;x<join+88;){
                 int len=2+roll(10);
                 int ray=std::max(0,x+roll(8+d/4)-d/8);
-                auto reflected=pixels[(shore-1-2*d-roll(6))*stride+ray];
+                auto reflected=canvas.data()[(shore-1-2*d-roll(6))*stride+ray];
                 box(x,y,len,1,lake::mix(base,reflected,(.28+roll(6)*.1)*(1-d*.007)));
                 x+=len;
                 int gap=roll(4);
@@ -182,13 +178,13 @@ struct Coast {
     }
 };
 
-inline std::vector<lake::Color> extend(const std::vector<lake::Color>& original,double stars){
+inline amber8::Canvas extend(const std::vector<lake::Color>& original,double stars){
     Coast c;
     for(int y=0;y<shore;++y)c.box(0,y,join+110,1,original[std::min(y,208)*1280+205]);
     for(int i=0;i<300;++i){
         int x=c.roll(join);
         int y=c.roll(160);
-        auto sky=c.pixels[y*stride+x];
+        auto sky=c.canvas.data()[y*stride+x];
         c.box(x,y,1,1,lake::mix(sky,steel,stars));
     }
     c.range();
@@ -196,10 +192,10 @@ inline std::vector<lake::Color> extend(const std::vector<lake::Color>& original,
     c.agate();
     c.reflections();
     for(int y=0;y<lake::H;++y)for(int x=0;x<1280;++x){
-        auto& p=c.pixels[y*stride+join+x];
+        auto& p=c.canvas.data()[y*stride+join+x];
         p=lake::mix(p,original[y*1280+x],y<shore?1.:lake::smooth(x/88.));
     }
-    return std::move(c.pixels);
+    return std::move(c.canvas);
 }
 
 inline void activity(lake::Frame& f,int offset,double time){

@@ -1,23 +1,7 @@
 #include "controller.hpp"
-#include <SDL3/SDL.h>
+#include <sdl3/input.hpp>
 #include <amber8/effects.hpp>
 #include <iostream>
-
-static int action(SDL_Keycode key){
-    using namespace rescue;
-    if(key>=SDLK_A&&key<=SDLK_Z)return 'A'+int(key-SDLK_A);
-    if(key>=SDLK_0&&key<=SDLK_9)return int(key);
-    switch(key){
-        case SDLK_SPACE:return ' ';
-        case SDLK_UP:return Up;
-        case SDLK_DOWN:return Down;
-        case SDLK_RETURN:case SDLK_KP_ENTER:return Enter;
-        case SDLK_ESCAPE:return Escape;
-        case SDLK_BACKSPACE:return Erase;
-        case SDLK_TAB:return Tab;
-        default:return 0;
-    }
-}
 
 static bool run(bool smoke,bool plain,bool preview){
     SDL_Window* window=nullptr;
@@ -44,18 +28,23 @@ static bool run(bool smoke,bool plain,bool preview){
         while(SDL_PollEvent(&event)){
             if(event.type==SDL_EVENT_QUIT)ui.quit=true;
             if(event.type==SDL_EVENT_WINDOW_FOCUS_LOST)ui.game.pause();
-            if(event.type==SDL_EVENT_KEY_UP)ui.game.key(action(event.key.key),false);
-            if(event.type==SDL_EVENT_KEY_DOWN&&!event.key.repeat){
-                if(preview&&event.key.key==SDLK_R&&!ui.game.entering(ui.scores))ui.previewBell47();
-                else ui.press(action(event.key.key));
+            if(event.type==SDL_EVENT_KEY_UP||event.type==SDL_EVENT_KEY_DOWN){
+                // Shift boosts flight but never changes the score shortcut.
+                auto key=amber8::sdl::translate(event.key.key,SDL_KMOD_NONE);
+                if(!key)continue;
+                if(event.type==SDL_EVENT_KEY_UP)ui.game.key(*key,false);
+                else if(!event.key.repeat){
+                    if(preview&&*key==amber8::Key::r&&!ui.game.entering(ui.scores))ui.previewBell47();
+                    else ui.press(*key);
+                }
             }
         }
         auto now=SDL_GetTicksNS();
         ui.game.boost=(SDL_GetModState()&SDL_KMOD_SHIFT)!=0;
-        ui.game.advance((now-last)*1e-9);
+        ui.advance((now-last)*1e-9);
         last=now;
         display.configure(amber8::Opacity{ui.oldSchool?.16:0},amber8::Opacity{ui.oldSchool?.14:0});
-        rescue::draw(frame,ui.game,ui.scores,ui.oldSchool);
+        ui.render(frame);
         if(!display.present([&](const uint32_t* pixels,const amber8::DirtyRegions&){
             return SDL_UpdateTexture(texture,nullptr,pixels,lake::W*4)&&SDL_RenderClear(renderer)&&
                    SDL_RenderTexture(renderer,texture,nullptr,nullptr)&&SDL_RenderPresent(renderer);

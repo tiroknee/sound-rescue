@@ -32,7 +32,7 @@ cp "$deps/SDL3-LICENSE.txt" "$contents/Resources/"
 cp LICENSE "$contents/Resources/Sound-Rescue-LICENSE.txt"
 cp vendor/amber8/include/amber8/LICENSE "$contents/Resources/Amber8-LICENSE.txt"
 "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
-    -Isrc -Ivendor/amber8/include -F"$deps" src/main.cpp -framework SDL3 \
+    -Isrc -Ivendor/amber8/include -Ivendor/amber8/backends -F"$deps" src/main.cpp -framework SDL3 \
     -Wl,-rpath,@executable_path/../Frameworks -o "$exe"
 for arch in arm64 x86_64; do lipo -archs "$exe" | grep -qw "$arch"; done
 test "$("$exe" --version)" = "Sound Rescue $version"

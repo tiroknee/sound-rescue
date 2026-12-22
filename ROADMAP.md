@@ -20,7 +20,7 @@ Each tourist helicopter carries three people. Introduce the encounter in two sta
 
 PHOSPHOR starts every sortie with 24 people. With six seats, rescuing everyone takes at least four deliveries. Give players a first win in one trip, then introduce a return trip and finally a flying hazard.
 
-Keep the original opening trio. Day one stretches the afternoon to fit the longer training sequence. Each row highlights the main challenge. Birds, weather and tourist flights can come and go. Free Play stays unchanged.
+Keep the original opening trio. Day one stretches the afternoon to fit the longer training sequence. Each row highlights the main challenge. Birds, weather and tourist flights can come and go. The current title screen starts the campaign directly.
 
 **People** includes everyone to save. On crash sorties the count shows the starting roster plus the three new survivors. **Trips** is the minimum number of six-seat deliveries for a perfect sortie.
 
