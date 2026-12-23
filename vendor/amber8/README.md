@@ -4,13 +4,15 @@
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
-Choose the [portable core or SDL3 bundle](docs/RELEASE.md) for **1.0.0-rc.1**. Both include the complete header tree and a standalone status example.
+**[Amber8 1.0.0-rc.2](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.2)** introduces [RGB sprites](docs/api/sprites.md). Upgrading from RC1? Read the [migration guide](docs/MIGRATION.md).
+
+Choose the [portable core or SDL3 bundle](docs/RELEASE.md). Both include the complete header tree and a standalone status example.
 
 ![Sound Rescue at dusk, with a helicopter on a rooftop above Seattle’s waterfront](docs/showroom/rescue.png)
 
 *The Seattle waterfront in Sound Rescue (source checkout), drawn on a 640 × 360 Amber8 canvas.*
 
-Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Raspberry Pi. It grew out of [Phosphor](#reference-and-attribution) and is built for devices where the screen gives the whole product its character.
+Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Raspberry Pi. It grew out of [Phosphor](#license-and-attribution) and is built for devices where the screen gives the whole product its character.
 
 ## Why use Amber8?
 
@@ -41,8 +43,9 @@ Copy [include/amber8](include/amber8/) with its [MIT license](include/amber8/LIC
 
 int main() {
     using namespace amber8;
+    constexpr Color ink{0x89ffad};
     Canvas screen;
-    screen.clear();
+    screen.clear(Color{0x020c09});
     screen.text("SIGNAL", Point{24, 24}, TextStyle{Scale{2}, ink});
     screen.rect(Rect{24, 48, 200, 12}, ink, Opacity{0.25});
     screen.rect(Rect{24, 48, 150, 12}, ink);
@@ -75,7 +78,7 @@ See all rates and display costs (source checkout) or run the comparison (source 
 
 ## Development
 
-**1.0.0-rc.1 · Phase 6.9.** The original Zero W regression (source checkout) passed. Zero 2 W validation remains open. See the roadmap (source checkout) for release milestones and the [changelog](CHANGELOG.md) for recent changes.
+**RC1 hardware baseline.** The original Zero W regression (source checkout) passed. Zero 2 W validation remains open. See the roadmap (source checkout) for release milestones and the [changelog](CHANGELOG.md) for recent changes.
 
 Run commands from the repository root. Native checks need Python 3, a C++17 compiler, GNU Make, `sha256sum` and `cmp`.
 
@@ -114,6 +117,12 @@ Run `make clean` to remove the four output directories below. Save any benchmark
 
 If using the local SDK, run `source build/toolchains/emsdk/emsdk_env.sh` before web builds. Browser tests use `build/toolchains/browser/bin/python` when available and otherwise use `python3`. Override this with `BROWSER_PYTHON`.
 
-## Reference and attribution
+## Contributing
+
+Read the contribution guide (source checkout) before proposing changes. Follow the security policy (source checkout) to report a vulnerability privately.
+
+## License and attribution
+
+Amber8 is distributed under the MIT License (source checkout). Keep the original license and revision with code derived from Phosphor.
 
 [Phosphor a2bdb4f](https://github.com/tiroknee/phosphor/tree/a2bdb4f3d55b8a9222dbb458101089c68367af37) by tiroknee, copyright 2026, [MIT](reference/LICENSE). The reference/core directory is an unmodified copy of src/core at reference/REVISION. The native test and benchmark targets check the snapshot manifest. Upstream AGENTS.md, CONTRIBUTING.md and PROJECT.md informed the separation of core and hosts.

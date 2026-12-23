@@ -1610,22 +1610,24 @@ inline void drawBirds(lake::Frame& f,const Flock& flock,int cam){
     }
 }
 
-// Compile readable artwork into Amber8's LSB-first color and opacity planes.
-template<unsigned W,unsigned H>
-constexpr auto artwork(const std::array<std::string_view,H>& rows,std::string_view shades){
-    amber8::Sprite<W,H,3,true> image;
+// Compile the artwork to RGB triples followed by a binary opacity mask.
+template<unsigned W,unsigned H,size_t N>
+constexpr auto artwork(const std::array<std::string_view,H>& rows,std::string_view shades,
+                       const lake::Color (&colors)[N]){
+    if(shades.size()!=N)throw "Missing sprite color";
+    amber8::Sprite<W,H,amber8::Mask::Binary> image{};
     for(unsigned y=0;y<H;++y){
         if(rows[y].size()>W)throw "Sprite row too wide";
         for(unsigned x=0;x<rows[y].size();++x){
             if(rows[y][x]==' ')continue;
             auto index=shades.find(rows[y][x]);
-            if(index>=8)throw "Unknown sprite color";
+            if(index>=N)throw "Unknown sprite color";
             unsigned i=y*W+x;
-            image.data[image.bytes+i/8]|=1u<<(i%8);
-            for(unsigned bit=0;bit<3;++bit)if(index&(1u<<bit)){
-                unsigned pos=i*3+bit;
-                image.data[pos/8]|=1u<<(pos%8);
-            }
+            auto rgb=colors[index];
+            image.data[3*i]=rgb>>16;
+            image.data[3*i+1]=(rgb>>8)&255;
+            image.data[3*i+2]=rgb&255;
+            image.data[3*W*H+i/8]|=1u<<(i%8);
         }
     }
     return image;
@@ -1707,12 +1709,10 @@ inline void drawTour(lake::Frame& f,const Game& g,int cam){
         "cbaaaaaaaaaaaaabc",
         "cbaaaaaaaaaaaaabc",
         " cbaaaaaaaaaaabc ",
-        " caaaaaaaaaaaabc "},"iCcba");
-    static constexpr amber8::Ramp colors{amber8::Color{ice},amber8::Color{rim},
-        amber8::Color{0x3d9dc4},amber8::Color{0x186085},amber8::Color{0x0a334d}};
+        " caaaaaaaaaaaabc "},"iCcba",{ice,rim,0x3d9dc4,0x186085,0x0a334d});
     amber8::SpriteStyle style;
     if(t.dir>=0)style.flip=amber8::Flip::Horizontal;
-    canopy.draw(f.canvas,{t.dir<0?x-16:x,y-8},colors,style);
+    canopy.draw(f.canvas,{t.dir<0?x-16:x,y-8},style);
     p(-14,4,13,1,sun);p(-13,5,11,1,lemon);
     p(-12,6,10,1,red);p(-10,7,7,1,gold);
     for(int i=0;i<3;++i){
@@ -1794,8 +1794,7 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
         cached=index;
     }
     int cam=g.camera();
-    for(int y=0;y<360;++y)
-        std::copy_n(background.data()+coast::stride*y+cam/3,640,f.pixels+640*y);
+    f.canvas.blit(background,{cam/3,0,lake::W,lake::H},{0,0});
     coast::activity(f,cam/3,g.time);
     vessels(f,g,cam);
     weatherLayer(f,g,cam);
@@ -1952,12 +1951,11 @@ inline void draw(lake::Frame& f,const Game& g,const HighScores& scores,bool oldS
     if(g.length>0){
         int bx=int(std::round(g.basketX()))-cam,by=int(std::round(g.basketY()));
         f.box(bx-4,by-3,8,6,1,black);
-        static constexpr auto basket=artwork<8,4>({"WWWWWWWW","M      M"," M    M","  WWWW"},"MW");
-        static constexpr auto handle=artwork<8,2>({"   WW","  M  M"},"MW");
-        static constexpr amber8::Ramp colors{amber8::Color{mint},amber8::Color{white}};
+        static constexpr auto basket=artwork<8,4>({"WWWWWWWW","M      M"," M    M","  WWWW"},"MW",{mint,white});
+        static constexpr auto handle=artwork<8,2>({"   WW","  M  M"},"MW",{mint,white});
         if(g.hook>=0)passenger(f,g,bx,by,cam);
-        else handle.draw(f.canvas,{bx-4,by-3},colors,{});
-        basket.draw(f.canvas,{bx-4,by-1},colors,{});
+        else handle.draw(f.canvas,{bx-4,by-3});
+        basket.draw(f.canvas,{bx-4,by-1});
     }
     for(double pos:g.runners)if(pos)runner(f,int(round(pos))-cam,pos-g.x);
     if(g.stage==Stage::Title){splash(f,oldSchool);return;}

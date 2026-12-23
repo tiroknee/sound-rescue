@@ -1,6 +1,6 @@
 # Amber8 library guide
 
-Start with `<amber8/amber8.hpp>` for portable drawing or include individual headers. See [geometry, styling, results and versioning](api/geometry.md), [Canvas ownership, views and partial updates](api/canvas.md) and [colors, shapes and effects](api/colors.md). See [typography and text layout](api/typography.md) for measurement, anchors and wrapping. The [sprite guide](api/sprites.md) covers transforms and binary assets. Use [layout and presentation](api/layout.md) to divide the canvas and map physical positions before routing [input events](api/input.md).
+Start with `<amber8/amber8.hpp>` for portable drawing or include individual headers. See [geometry, styling, results and versioning](api/geometry.md), [Canvas ownership, views, blitting and partial updates](api/canvas.md) and [colors, shapes and effects](api/colors.md). See [typography and text layout](api/typography.md) for measurement, anchors and wrapping. The [sprite guide](api/sprites.md) covers transforms and binary assets. Use [layout and presentation](api/layout.md) to divide the canvas and map physical positions before routing [input events](api/input.md).
 
 ## Supported headers
 
@@ -10,14 +10,14 @@ Start with `<amber8/amber8.hpp>` for portable drawing or include individual head
 |---|---|
 | `version.hpp`, `result.hpp`, `geometry.hpp`, `style.hpp` | [Version constants, errors, coordinates and validation](api/geometry.md) |
 | `canvas.hpp`, `invalidation.hpp` | [Ownership, borrowed views and presentation](api/canvas.md) |
-| `color.hpp` | [RGB, palettes, primitive drawing and opacity](api/colors.md) |
+| `color.hpp` | [RGB, ramps, primitive drawing and opacity](api/colors.md) |
 | `typography.hpp` | [Measurement, fitting, wrapping and drawing](api/typography.md) |
 | `sprite.hpp` | [Compiled and binary assets](api/sprites.md) |
 | `input.hpp` | [Events and modifiers](api/input.md) |
 | `layout.hpp`, `viewport.hpp` | [Layout and coordinate mapping](api/layout.md) |
 | `widgets.hpp`, `menu.hpp`, `text_input.hpp`, `scroll.hpp` | [Controls, application storage and providers](api/widgets.md) |
 | `animation.hpp` | [Timing and invalidation](api/animation.md) |
-| Experimental opt-ins · `effects.hpp`, `adaptive.hpp`, `pixel_editor.hpp` | [Display effects](api/colors.md) and [optional tools](BACKENDS.md) |
+| Experimental opt-ins · `effects.hpp`, `adaptive.hpp` | [Display effects](api/colors.md) and [optional tools](BACKENDS.md) |
 
 The internal files `font.hpp`, `bold.hpp`, `symbols.hpp`, `utf8.hpp` and `shapes.hpp` are dependencies. Avoid direct calls to implementation helpers and `detail` namespaces. The SDL adapter lives outside the portable include tree. References to the showroom, examples, tests, generators and Make targets below apply to a development checkout.
 
@@ -35,7 +35,7 @@ amber8::Invalidation dirty;
 int main() {
     if (!dirty.consume()) return 1;
     screen.clear();
-    screen.rect({12,12,180,32}, amber8::ink, amber8::Opacity{0.25});
+    screen.rect({12,12,180,32}, amber8::Color{0x89ffad}, amber8::Opacity{0.25});
     screen.text("RNET", amber8::Point{20, 18}, amber8::TextStyle{amber8::Scale{3}});
     screen.line({12,46}, {191,46});
     // Present screen.data() here.
@@ -48,7 +48,7 @@ Call dirty.invalidate() on state changes from the same thread. The first paint i
 
 See [widgets and stateful components](api/widgets.md) for typed geometry, migration, single-line input, host clipboard integration, scrolling and application-owned list providers.
 
-Include `<amber8/menu.hpp>`. Construct `amber8::Widgets ui{canvas, amber8::amber}` for label, button, meter and toggle drawing. Themes contain paper, text, accent, muted and track colors. Use `Widgets{canvas}` to follow the canvas palette or supply a theme with five explicit `Color` values. Clear to the theme paper before each complete repaint.
+Use `Widgets ui{screen}` for defaults or `Widgets ui{screen, style}` for an application-defined [WidgetStyle](api/widgets.md). Use [WidgetMetrics](api/widgets.md#sizing-and-measurement) and `buttonSize()`, `toggleSize()` and `rowHeight()` for layout. The receiver example (source checkout) supplies its own Green, Amber and Ice colors.
 
 ```cpp
 #include <amber8/amber8.hpp>
@@ -68,27 +68,23 @@ Menu copies the items and borrows their title strings. Keep those strings alive.
 
 Tests compare all four 640×26 Phosphor command strips on identical backgrounds, exercise navigation and palette changes, and include the receiver in the allocation counter. The receiver benchmark (build/benchmarks/widgets.json) advances focus and paints a full 640×360 frame per sample using the same timing method as the core tests. It excludes Tk and stream output. Its workload differs from the full Phosphor scene.
 
-## Indexed pixel art
+## RGB sprites and indexed source artwork
 See MeshCore sizing and RNET bitmap v1 (source checkout) for the proposed on-air format and its offline tests.
 
-Open #art for a portable radio, mountain lake and icons rendered at three depths. Click or drag across the 16×16 sprite editor. Choose Erase or use the right mouse button for transparency. The fourth icon updates in every column. Choose the export depth to save a transparent sprite PNG in the current theme or a reusable C++17 header. Save PNG above the display exports the whole comparison. The editor holds changes in memory until reload.
+Open #art for a portable radio, mountain lake and icons rendered at three depths. Click or drag across the 16×16 sprite editor. Choose Erase or use the right mouse button for transparency. The fourth icon updates in every column. Choose the source quantization to save a transparent sprite PNG in the current theme or a reusable C++17 header. Save PNG above the display exports the whole comparison. The editor holds changes in memory until reload.
 
 ```cpp
 #include <amber8/sprite.hpp>
 
 int main() {
     amber8::Canvas canvas;
-    constexpr amber8::Sprite<4,1,2> mySprite{{0xe4}};
-    constexpr auto shades = amber8::ramp(amber8::amber.accent);
-    mySprite.draw(canvas, amber8::Point{12,12}, shades, amber8::SpriteStyle{amber8::Scale{3}});
+    constexpr amber8::Sprite<2,1> mySprite{{255,32,64, 0,170,255}};
+    mySprite.draw(canvas, amber8::Point{12,12}, amber8::SpriteStyle{amber8::Scale{3}});
 }
 ```
 
-The library header is amber8/sprite.hpp. Sprite<W,H,Bits,Masked> holds a fixed array of packed indices. Pixel i = y*W+x begins at bit i*Bits, least significant bit first. Rows have no padding. A mask, if present, starts at the next whole byte after the color plane and uses one bit per pixel in the same order. One means opaque. Index zero uses the first ramp entry, black for built-in ramps. at(x,y) returns -1 for a transparent or out-of-bounds pixel.
+A masked 16×16 RGB sprite uses 800 bytes. An opaque 640×360 sprite uses 691,200 bytes. The source art example (source checkout) expands 1-, 2- or 3-bit indices using the current theme before drawing. Both editor exports bake in the selected colors. For dynamic themes retain the source and expand again when the palette changes.
 
-- One bit uses shades 0 and 7. Two bits map RNET values 0–3 to 0, 2, 5 and 7. Three bits use all eight.
-- The ramp rounds each RGB channel times the index divided by seven to the nearest integer. The theme accent supplies the full color. Precompute once per theme change. Text and the existing 32-bit framebuffer are unchanged.
-- A masked 16×16 sprite occupies 64, 96 or 128 bytes at the three depths. An unmasked 640×360 three-bit image takes 86,400 bytes.
 - Run python3 tools/generators/art.py to regenerate the original demo assets. make test-browser compiles the downloaded star headers and compares their bytes with the generated examples. Run make test-web for native and WASM comparison in all three themes.
 
 ## Extended character set
@@ -119,7 +115,7 @@ Regular is the default. Change the weight on a reusable style.
 int main() {
     using namespace amber8;
     Canvas screen;
-    TextStyle heading{Scale{3}, amber.accent};
+    TextStyle heading{Scale{3}, Color{0xffb43e}};
     screen.text("North relay", Point{12,12}, heading);
     heading.weight = font::Weight::Bold;
     screen.text("North relay", Point{12,44}, heading);

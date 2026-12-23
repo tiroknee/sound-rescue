@@ -21,6 +21,9 @@ Save this as `main.cpp`. It renders a synthetic battery meter, idles, then redra
 int main() {
     using namespace amber8;
     Canvas screen{160, 56};
+    constexpr WidgetStyle green{Color{0x020c09}, Color{0x89ffad}, Color{0x89ffad},
+                                Color{0x70ba91}, Color{0x15372b}};
+    Widgets ui{screen, green};
     constexpr Rect bar{12, 32, 136, 12};
     int charge = 25;
     int frames = 0;
@@ -44,10 +47,10 @@ int main() {
     auto pump = [&] {
         auto repaint = screen.consumeRepaint();
         if (repaint.full()) {
-            screen.clear();
-            Widgets{screen}.label({12, 8}, "BATTERY");
+            screen.clear(ui.style.background);
+            ui.label({12, 8}, "BATTERY");
         }
-        if (!repaint.empty()) Widgets{screen}.meter(bar, charge);
+        if (!repaint.empty()) ui.meter(bar, charge);
         return screen.present(save);
     };
 
@@ -79,7 +82,7 @@ Expect exit code zero and two binary PPM images, `low.ppm` and `high.ppm`. Each 
 
 | Task | Start here |
 |---|---|
-| Draw shapes with palette roles or direct RGB | [Colors and shapes](api/colors.md) and [typed arguments](api/geometry.md) |
+| Draw shapes with RGB colors | [Colors and shapes](api/colors.md) and [typed arguments](api/geometry.md) |
 | Limit drawing to a panel or copy changed rows | [Canvas and views](api/canvas.md) |
 | Measure, fit or wrap UTF-8 labels | [Typography](api/typography.md). Use the same TextStyle throughout. |
 | Load an icon or reuse a compiled sprite | [Sprite views and transforms](api/sprites.md) |
@@ -93,5 +96,5 @@ The linked guides contain compiled examples. See the [header reference](API.md),
 
 - A default 640×360 canvas uses 921,600 bytes for pixels. Allocate it once. A view shares pixels and clips locally. A clone allocates another framebuffer. Recreate views and reacquire pointers after moving an owner.
 - Keep borrowed text, editable buffers, providers and sprite payloads alive. Check a Result before accessing its value. Direct writes through `data()` need explicit invalidation.
-- Write `Point{x,y}` or `Rect{x,y,w,h}` explicitly for overloaded text calls. Coordinates are logical pixels. Use `Color{0xffb43e}` for RGB and `Shade{7}` for a palette entry.
+- Write `Point{x,y}` or `Rect{x,y,w,h}` explicitly for overloaded text calls. Coordinates are logical pixels. Use `Color{0xffb43e}` for RGB.
 - The font has a fixed repertoire. Complex text shaping, arbitrary font loading and general image decoding are outside the core. Hosts provide windows, file access, clipboard, event translation and clocks. The library supplies no application focus manager, transport or persistent storage.

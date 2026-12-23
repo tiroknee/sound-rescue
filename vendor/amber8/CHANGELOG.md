@@ -1,5 +1,20 @@
 # Amber8 changelog
 
+## 1.0.0-rc.2
+
+- Add `Menu::next()`, `previous()`, `first()` and `last()` for custom controls. Keyboard bindings stay unchanged.
+
+- Add configurable widget sizing, measurements, explicit toggle rectangles, text weight, button alignment and button text opacity. Existing widget calls retain their default appearance.
+
+- Keep AdaptiveRate optional. Add runtime CPU and FPS goals, configurable sampling intervals (default 2 seconds), fixed-rate bounds and gradual recovery from temporary stalls. Preserve the two-argument constructor.
+
+- Replace canvas palettes and indexed drawing with direct RGB and per-group `WidgetStyle`. New canvases and clears default to black, drawing to white. Applications choose themes and invalidate after switching. See [migration](docs/MIGRATION.md).
+
+- Add clipped 1:1 `blit` for RGB sprites, canvases, views and strided 32-bit pixel sources. Sound Rescue uses it for its scrolling panorama. Canvas retains ownership of its framebuffer.
+
+- Breaking prerelease change under D60. Sprites store RGB triples with an optional binary mask. The v2 reader rejects v1. See the [migration guide](docs/MIGRATION.md) for conversion.
+- The experimental editor now lives with the pixel art examples. Both editors export RGB C++ headers. Packed source art and the example radio wire format stay LSB-first.
+
 ## 1.0.0-rc.1
 
 - Phase 6.9 ships a portable core and a self-contained experimental SDL3 bundle. See the [package guide](docs/RELEASE.md) for verification and build commands.

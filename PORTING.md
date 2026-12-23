@@ -2,7 +2,7 @@
 
 The source is [PHOSPHOR a2bdb4f](https://github.com/tiroknee/phosphor/tree/a2bdb4f3d55b8a9222dbb458101089c68367af37). The original MIT notice is in [LICENSE](LICENSE). The local PHOSPHOR checkout also had a pending native optimization for the original Pi Zero W. The standalone host now defaults to plain rendering on every board. Old School enables both glow and scanlines.
 
-[Amber8 v1.0.0-rc.1](https://github.com/tiroknee/amber8/tree/e48321b5dc4aea0d54a7d4bd370387fb39b711d3) core release headers, licenses, example and docs are under `vendor/amber8`. The header tree matches the tagged checkout. No sibling checkout is needed to build.
+[Amber8 v1.0.0-rc.2](https://github.com/tiroknee/amber8/tree/ac4dd2238e9c62db7c0a94a473d7ff93aa86613b) core release headers, licenses, example and docs are under `vendor/amber8`. The header tree matches the tagged checkout. No sibling checkout is needed to build.
 
 | File | Purpose |
 | --- | --- |
@@ -13,9 +13,9 @@ The source is [PHOSPHOR a2bdb4f](https://github.com/tiroknee/phosphor/tree/a2bdb
 | src/main.cpp | Amber8 SDL3 key translation, per-user score path, Amber8 effects and SDL3 texture presentation |
 | tests/test.cpp | Adapted PHOSPHOR regressions and campaign checks |
 
-The experimental SDL3 input header under `vendor/amber8/backends` comes from the same RC1 revision. The host retains SDL's resizable letterbox display because Amber8's display adapter uses integer scaling and sets a minimum window size. Shift remains an independent boost modifier, including while pressing Tab.
+The experimental SDL3 input header under `vendor/amber8/backends` comes from the same RC2 revision. The host retains SDL's resizable letterbox display because Amber8's display adapter uses integer scaling and sets a minimum window size. Shift remains an independent boost modifier, including while pressing Tab.
 
-The Bell 47 canopy and rescue basket use compile-time packed Amber8 sprites. The four solid canopy trim rows use rectangles so the glass fits the eight-color ramp. The player aircraft still needs per-column pitch and fractional scaling. Odd-width labels retain the original centering rule to avoid a one-pixel shift.
+The Bell 47 canopy and rescue basket use compile-time RGB sprites with binary masks. `Canvas::blit` copies the visible section of the panorama. The sky blends over an explicit dark green base to preserve the original colors after RC2 changed the default background to black. The player aircraft still needs per-column pitch and fractional scaling. Odd-width labels retain the original centering rule to avoid a one-pixel shift.
 
 ## Verification on macOS
 
@@ -29,4 +29,4 @@ Manual flight feel, complete human playthroughs, physical Pi performance and the
 
 ## RC1 distribution
 
-The public source tree includes the verified Amber8 core RC1 package. The Mac ZIP includes SDL3 from the [official 3.4.20 release](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.20) and license notices in the app’s Resources folder. The extracted app passed native startup on Apple silicon. The dynamic loader reported SDL3 inside the app bundle. Neither Developer ID signing nor notarization was available for RC1.
+Sound Rescue RC1 shipped with Amber8 core RC1. The Mac ZIP includes SDL3 from the [official 3.4.20 release](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.20) and license notices in the app’s Resources folder. The extracted app passed native startup on Apple silicon. The dynamic loader reported SDL3 inside the app bundle. Neither Developer ID signing nor notarization was available for RC1.

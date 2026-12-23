@@ -10,6 +10,7 @@ Use `#include <amber8/amber8.hpp>` or select `<amber8/geometry.hpp>` and `<amber
 int main() {
     using namespace amber8;
     Canvas screen;
+    constexpr Color ink{0xffffff};
     Rect panel{12, 12, 180, 32};
     screen.rect(panel, ink, Opacity{0.25});
     screen.text("RNET", panel.inset(4).origin());
@@ -18,7 +19,7 @@ int main() {
 }
 ```
 
-These overloads use the current RGB color type and default to `ink`. Pixels and rectangles default to full opacity. Lines default to a one-pixel stroke. Point-based text uses the default font settings. See [typography](typography.md) for styled text.
+These overloads use the current RGB color type and default to white. Pixels and rectangles default to full opacity. Lines default to a one-pixel stroke. Point-based text uses the default font settings. See [typography](typography.md) for styled text.
 
 ## Geometry
 
@@ -41,7 +42,6 @@ Construct values explicitly. Read the underlying number with `value()`, except f
 | Type | Range |
 |---|---|
 | `Opacity` | 0.0–1.0 |
-| `Shade` | 0–7 |
 | `Scale`, `StrokeWidth` | 1–255 |
 | `Spacing`, `LineSpacing` | 0–255 |
 | `CornerRadius` | 0 through half the shortest side, rounded down |
@@ -68,6 +68,6 @@ int main() {
 }
 ```
 
-Error categories are `InvalidFormat`, `UnsupportedVersion`, `InvalidDimensions`, `InvalidDepth`, `IncompleteData` and `BufferTooSmall`. Validate external data before constructing constrained drawing values.
+Error categories are `InvalidFormat`, `UnsupportedVersion`, `InvalidDimensions`, `IncompleteData` and `BufferTooSmall`. Validate external data before constructing constrained drawing values.
 
-`<amber8/version.hpp>` provides compile-time `major`, `minor`, `patch`, `prerelease` and `string` in `amber8::version`. The candidate version is `1.0.0-rc.1`.
+`<amber8/version.hpp>` provides compile-time `major`, `minor`, `patch`, `prerelease` and `string` in `amber8::version`. The candidate version is `1.0.0-rc.2`.

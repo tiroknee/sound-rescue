@@ -21,11 +21,18 @@ Got everyone? Fly back over the rooftop **H** with the basket up and tap **S** t
 | Esc | Pause or resume flight. Go back from the demo, scores or mission summary. On the title screen, Esc does nothing. |
 | M | Return to the title from pause or the mission summary. |
 | Command+Q (Mac) / Ctrl+Q (Windows, Linux and Pi) | Quit from any screen. |
+| F3 (Fn+F3 on some Macs) | Show or hide FPS and CPU usage on any screen. |
 | Tab | View local scores from the title or mission summary screen. |
 
 Fly the [20 sorties](ROADMAP.md) and then randomized advanced flights. One crash or three losses ends the mission. Each completed sortie forgives one loss. Countdowns start on sortie 6. Fly high until SCOUTING appears to avoid starting new timers. Watch for flares and avoid yellow tourist helicopters. A bird strike adds three people near the wreck. Their 90-second clocks start after surfacing within rescue range.
 
 Each delivery earns 100 points plus the seconds left when caught. Deliver a whole group for another 250. A perfect sortie adds 1,000. Night adds 25%. A boarding gives nearby people with active timers up to 15 extra seconds. Scores are saved in SDL's per-user preferences folder for Sound Rescue.
+
+## Adaptive rendering
+
+Rendering starts at 60 FPS. Once a second Amber8 adjusts the target between 45 and 60 FPS on desktop (75% of one CPU core) or 30 and 60 FPS on ARM Linux, including both Pi builds (85%). These are targets. Slower hardware can fall below the minimum. Game updates remain scheduled at 60 Hz.
+
+The F3 overlay starts hidden each launch. It shows frames presented per second and process CPU time across all threads, so 100% means one fully occupied core. The first reading appears after one second. Hiding the overlay leaves adaptive rendering active.
 
 ## From the flight deck
 
@@ -41,7 +48,7 @@ Unzip the download and open **Sound Rescue.app**. The universal app targets macO
 
 ## Build from source
 
-This standalone C++17 game uses [Amber8 RC1](vendor/amber8/docs/USING-AMBER8.md) and SDL3. It grew out of the hidden rescue game in [PHOSPHOR](https://github.com/tiroknee/phosphor).
+This standalone C++17 game uses [Amber8 RC2](vendor/amber8/docs/USING-AMBER8.md) and SDL3. It grew out of the hidden rescue game in [PHOSPHOR](https://github.com/tiroknee/phosphor).
 
 Install a C++17 compiler, Make and SDL3 development files. On macOS with Homebrew, use `brew install sdl3 pkg-config`. On Linux, SDL3 must be visible to `pkg-config`.
 
@@ -100,7 +107,7 @@ For every new version, update `VERSION` and run **`make release`** on macOS. Thi
 
 - Mac builds use Apple's command line tools. `make app` uses local SDL3. `make package-mac` downloads and verifies SDL 3.4.20, embeds the universal framework and checks the extracted app.
 - `make package-windows` downloads LLVM-MinGW 20261215 (macOS universal, UCRT) and SDL 3.4.20 into `build/deps` and verifies their SHA-256 hashes. It builds a Windows GUI executable and checks the extracted ZIP for x64 binaries and missing runtime DLLs.
-- `make package-pi` builds both Pi binaries with Clang and LLVM LLD and packages each as a `.deb` using macOS bsdtar. Debian versions use `~rc.3` for `-rc.3` so the final release sorts later. The default `PI_TOOLCHAINS` directory is `../tiroknee/amber8/build/toolchains`. To use another Amber8 checkout, run `make release PI_TOOLCHAINS=/path/to/amber8/build/toolchains`. Use the SDK's `emsdk/upstream/bin/lld`, install `lld` on PATH or set `PI_LLD`.
+- `make package-pi` builds both Pi binaries with Clang and LLVM LLD and packages each as a `.deb` using macOS bsdtar. Debian versions use `~rc.5` for `-rc.5` so the final release sorts later. The default `PI_TOOLCHAINS` directory is `../tiroknee/amber8/build/toolchains`. To use another Amber8 checkout, run `make release PI_TOOLCHAINS=/path/to/amber8/build/toolchains`. Use the SDK's `emsdk/upstream/bin/lld`, install `lld` on PATH or set `PI_LLD`.
 - Prepare the local snapshots once in the Amber8 checkout with `make pi-setup PI_HOST=user@zero` and `make arm64-setup ARM64_HOST=user@pi3` against matching Pi OS systems with g++ and SDL3 development files. These supply `pi-sysroot` and `arm64-sysroot`. Subsequent Pi builds run offline. The snapshots stay outside the archives.
 
 The release command checks the archived Pi executables byte for byte. Run `SDL_VIDEO_DRIVER=dummy ./sound-rescue --smoke` on each target to check startup separately. Confirm controls and rendering on hardware before claiming physical playtest coverage.

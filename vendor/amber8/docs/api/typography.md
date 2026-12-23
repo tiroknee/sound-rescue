@@ -13,7 +13,7 @@ int main() {
     TextStyle heading;
     heading.scale = Scale{3};
     heading.weight = font::Weight::Bold;
-    heading.color = Shade{6};
+    heading.color = Color{0xffb43e};
     heading.horizontal = HorizontalAlign::Center;
     screen.text("North relay", Point{320, 16}, heading);
 
@@ -40,7 +40,7 @@ int main() {
 | Field | Default | Meaning |
 |---|---|---|
 | `scale` | `Scale{1}` | Integer pixel magnification |
-| `color` | `Shade{7}` | Palette shade or direct `Color` |
+| `color` | `Color{0xffffff}` | RGB text color |
 | `weight` | `font::Weight::Regular` | Regular or Bold |
 | `opacity` | `Opacity{1}` | Coverage from 0 to 1 |
 | `spacing` | `Spacing{1}` | Unscaled columns between glyphs. Six-column terminal cells stay contiguous. |

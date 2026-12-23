@@ -1,4 +1,5 @@
 #include "controller.hpp"
+#include "performance.hpp"
 #include <cassert>
 #include <iostream>
 using namespace rescue;
@@ -942,7 +943,52 @@ static void attractLoop(){
     }
 }
 
+static void rendering(){
+    // Sky blending must start from lake::bg even on a reused canvas.
+    lake::Frame fresh,reused;
+    fresh.canvas.clear(amber8::Color{lake::bg});
+    reused.canvas.clear(amber8::Color{0xff00ff});
+    fresh.landscape(12);
+    reused.landscape(12);
+    assert(std::equal(fresh.pixels,fresh.pixels+lake::W*lake::H,reused.pixels));
+
+    // Opaque black and transparent spaces must survive the RGB conversion.
+    constexpr auto sprite=artwork<3,1>({"A B"},"AB",{0x123456,0});
+    reused.canvas.clear(amber8::Color{lake::bg});
+    sprite.draw(reused.canvas,{0,0});
+    assert(reused.pixels[0]==0x123456&&reused.pixels[1]==lake::bg&&reused.pixels[2]==0);
+}
+
+static void adaptiveRendering(){
+    for(auto goals:{Performance::desktop,Performance::pi}){
+        Performance perf(goals,0,0);
+        assert(!perf.visible&&perf.rate.fps()==60);
+        perf.frames=60;
+        perf.sample(999000000,[]{return 900.;});
+        assert(perf.frames==60);
+        perf.sample(1000000000,[]{return 900.;});
+        assert(perf.label=="FPS 60  CPU 90%");
+        assert(perf.rate.fps()==(goals.minFPS==45?48:54));
+        perf.frames=20;
+        perf.sample(2000000000,[]{return 1900.;});
+        assert(perf.rate.fps()==goals.minFPS);
+        perf.frames=goals.minFPS;
+        perf.sample(3000000000,[]{return 2000.;});
+        assert(perf.rate.fps()>goals.minFPS&&perf.rate.fps()<60);
+
+        lake::Frame f;
+        f.canvas.clear(amber8::Color{0});
+        perf.draw(f);
+        assert(std::all_of(f.pixels,f.pixels+lake::W*lake::H,[](auto p){return p==0;}));
+        perf.visible=true;
+        perf.draw(f);
+        assert(std::count(f.pixels,f.pixels+lake::W*lake::H,lake::ink)>0);
+    }
+}
+
 int main(){
+    adaptiveRendering();
+    rendering();
     attractLoop();
     oldSchoolSetting();
     regression();

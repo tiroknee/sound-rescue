@@ -14,6 +14,7 @@ This example uploads only the affected rows into a synthetic display. The first 
 int main() {
     using namespace amber8;
     Canvas screen{80, 32};
+    constexpr Color ink{0xffffff}, background{};
     auto panel = screen.region({40, 0, 40, 32});
     std::array<std::uint32_t, 80 * 32> display{};
     int presents = 0;
@@ -41,6 +42,34 @@ int main() {
     return presents == 2 && display[39] == background && display[40] == ink ? 0 : 1;
 }
 ```
+
+## Copying a rectangle
+
+Use `destination.blit(source, Rect{sx,sy,w,h}, Point{dx,dy})` on a Canvas or CanvasView. Source pixel (sx,sy) maps to (dx,dy) in destination coordinates. Clipping either side keeps the remaining pixels aligned. For instance, when sx is −2, source column zero lands at dx + 2.
+
+```cpp
+#include <amber8/amber8.hpp>
+#include <array>
+
+int main() {
+    using namespace amber8;
+    Canvas screen{4,2};
+    // Each row has three visible pixels and a stride of four words.
+    std::array<std::uint32_t,7> scenery{1,2,3,0,4,5,6};
+    auto landscape=PixelView::fromRaw(scenery.data(),scenery.size(),{3,2},4);
+    if (!landscape) return 1;
+    screen.blit(landscape.value(),{1,0,2,2},{0,0});
+    screen.blit(screen,{0,0,2,2},{2,0});
+    constexpr Sprite<2,1> tiles{{0,0,0, 255,32,64}};
+    screen.blit(tiles,{1,0,1,1},{0,0});
+    return screen.data()[0]==0xff2040 && screen.data()[7]==6 ? 0 : 1;
+}
+```
+
+- A Canvas or CanvasView source can overlap the destination. The result is as if the original pixels had been read first. Both views respect their own clipping and local coordinates.
+- `PixelView::fromRaw(pointer, count, Size, stride)` returns `Result<PixelView>`. Supply a read-only array of 0x00RRGGBB words. Count and stride are in pixels. The last row needs no trailing padding. Nonpositive dimensions, stride below width or an unrepresentable extent give `InvalidDimensions`. Null or short input gives `IncompleteData`. Use `size()` for the logical dimensions.
+- A [Sprite or SpriteView](sprites.md) uses RGB triples and skips masked pixels. Include `<amber8/sprite.hpp>` for these overloads. Keep borrowed pixel and sprite sources alive, unchanged and separate from the destination. Use a Canvas source for in-place scrolling.
+- Copies run at 1:1 without blending, scaling or allocations. Use `sprite()` for whole-sprite transforms and opacity. Blitting records the bounds of written pixels for presentation. No separate invalidation is needed.
 
 ## Ownership and clipping
 

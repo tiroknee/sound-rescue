@@ -22,12 +22,12 @@ class Menu {
                 focus_ = i;
                 return Action::moved;
             }
-            i = next(i, reverse);
+            i = step(i, reverse);
         }
         return Action::none;
     }
 
-    static std::size_t next(std::size_t i, bool reverse) {
+    static std::size_t step(std::size_t i, bool reverse) {
         if (reverse) return i == 0 ? N-1 : i-1;
         return i+1 == N ? 0 : i+1;
     }
@@ -35,15 +35,20 @@ public:
     explicit Menu(std::array<Item, N> items) : items_(items) { seek(0, false); }
     std::size_t selected() const { return focus_; }
 
+    Action next() { return focus_ == N ? Action::none : seek(step(focus_, false), false); }
+    Action previous() { return focus_ == N ? Action::none : seek(step(focus_, true), true); }
+    Action first() { return focus_ == N ? Action::none : seek(0, false); }
+    Action last() { return focus_ == N ? Action::none : seek(N-1, true); }
+
     Action press(Key k) {
         if (k == Key::escape) return Action::back;
         if (focus_ == N) return Action::none;
         switch (k) {
         case Key::enter: case Key::space: return Action::activate;
-        case Key::home: return seek(0, false);
-        case Key::end: return seek(N-1, true);
-        case Key::left: case Key::up: case Key::backTab: return seek(next(focus_, true), true);
-        case Key::right: case Key::down: case Key::tab: return seek(next(focus_, false), false);
+        case Key::home: return first();
+        case Key::end: return last();
+        case Key::left: case Key::up: case Key::backTab: return previous();
+        case Key::right: case Key::down: case Key::tab: return next();
         default: return Action::none;
         }
     }
@@ -55,20 +60,21 @@ public:
 
     void row(Widgets ui, Point at, int gap = 12) const {
         for (std::size_t i = 0; i < N; ++i) {
-            int width = detail::coordinate(std::int64_t(font::width(items_[i].title, TextStyle{Scale{2}}))+26);
-            ui.button({at.x,at.y,width,26},items_[i].title,i==focus_,items_[i].enabled);
-            at.x = detail::coordinate(std::int64_t(at.x)+width+gap);
+            auto size=ui.buttonSize(items_[i].title);
+            ui.button({at.x,at.y,size.width,size.height},items_[i].title,i==focus_,items_[i].enabled);
+            at.x = detail::coordinate(std::int64_t(at.x)+size.width+gap);
         }
     }
 
     void list(Widgets ui, Rect box) const {
         if (box.empty()) return;
-        auto rows=std::size_t(1+std::max(0,box.height-26)/34);
+        detail::WidgetRows layout{ui.metrics};
+        auto rows=layout.count(box);
         auto start = focus_ < N && focus_ >= rows ? focus_ - rows + 1 : 0;
         auto view=ui.canvas.region(box);
-        Widgets local{view,ui.overrideTheme,ui.opacity};
+        Widgets local{view,ui.style,ui.opacity,ui.metrics};
         for (auto i=start; i<N && i-start<rows; ++i)
-            local.button({0,int(i-start)*34,box.width,26},items_[i].title,i==focus_,items_[i].enabled);
+            local.button({0,int(i-start)*layout.stride,box.width,layout.height},items_[i].title,i==focus_,items_[i].enabled);
     }
 };
 }

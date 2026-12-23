@@ -8,7 +8,7 @@ enum class TextOverflow { Clip, Ellipsis };
 
 struct TextStyle {
     Scale scale{1};
-    Paint color = Shade{7};
+    Color color{0xffffff};
     font::Weight weight = font::Weight::Regular;
     Opacity opacity{1};
     Spacing spacing{1};

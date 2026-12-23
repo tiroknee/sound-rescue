@@ -220,6 +220,7 @@ struct Frame {
     }
 
     void landscape(double hour,double cover=0,double phase=0){
+        canvas.clear(amber8::Color{bg});
         // Restart the same random sequence so the terrain stays fixed all day.
         int64_t seed=387;
         auto rnd=[&](){seed=seed*16807%2147483647;return seed/2147483647.;};

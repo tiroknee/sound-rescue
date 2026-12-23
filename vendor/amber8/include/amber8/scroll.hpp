@@ -42,8 +42,8 @@ struct Scrollbar {
         return {track.x,track.movedBy(0,y).y,track.width,height};
     }
     void draw(Widgets ui, Rect track) const {
-        ui.canvas.rect(track,ui.colors().track,ui.opacity);
-        ui.canvas.rect(thumb(track),ui.colors().accent,ui.opacity);
+        ui.canvas.rect(track,ui.style.track,ui.opacity);
+        ui.canvas.rect(thumb(track),ui.style.accent,ui.opacity);
     }
 };
 
@@ -57,11 +57,9 @@ class ListView {
     const ListProvider& provider_;
     Rect box_;
     std::size_t selected_=0, first_=0;
-    static constexpr int height=26, stride=34;
+    detail::WidgetRows layout_{WidgetMetrics{}};
 
-    std::size_t rows() const {
-        return box_.empty() ? 0 : 1+std::max(0,box_.height-height)/stride;
-    }
+    std::size_t rows() const { return layout_.count(box_); }
     std::size_t sync() {
         auto count=provider_.size(), page=rows();
         selected_=count ? std::min(selected_,count-1) : 0;
@@ -74,6 +72,11 @@ public:
     static constexpr std::size_t npos=std::string_view::npos;
     ListView(const ListProvider& provider, Rect box) : provider_(provider), box_(box) {}
     ListView(const ListProvider&&, Rect) = delete;
+    // Input between paints uses the layout of the last drawn frame.
+    void setMetrics(const WidgetMetrics& metrics) {
+        layout_=detail::WidgetRows{metrics};
+        sync();
+    }
     void setBounds(Rect box) { box_=box; sync(); }
     std::size_t selected() { return sync() ? selected_ : npos; }
     std::size_t firstVisible() { sync(); return first_; }
@@ -106,8 +109,8 @@ public:
         if (auto p=std::get_if<PointerEvent>(&event)) {
             if (p->action!=PointerAction::Down || p->button!=Button::Primary) return Action::none;
             auto x=std::int64_t(p->position.x)-box_.x, y=std::int64_t(p->position.y)-box_.y;
-            if (x<0 || x>=box_.width || y<0 || y>=box_.height || y%stride>=height) return Action::none;
-            auto count=sync(), i=std::size_t(y/stride);
+            if (x<0 || x>=box_.width || y<0 || y>=box_.height || y%layout_.stride>=layout_.height) return Action::none;
+            auto count=sync(), i=std::size_t(y/layout_.stride);
             if (i>=rows() || i>=count-first_ || first_+i==selected_) return Action::none;
             selected_=first_+i;
             return Action::moved;
@@ -115,13 +118,15 @@ public:
         return Action::none;
     }
     void draw(Widgets ui, bool focused=true) {
+        layout_=detail::WidgetRows{ui.metrics};
         auto count=sync();
         auto view=ui.canvas.region(box_);
         if (view.clip_.empty() || !ui.opacity.value()) return;
         // Skip even nominally visible rows hidden by an ancestor CanvasView.
+        const auto [height,stride]=layout_;
         auto top=view.clip_.y-view.oy_, bottom=top+view.clip_.height;
         auto end=std::min({rows(),count-first_,std::size_t((bottom+stride-1)/stride)});
-        Widgets local{view,ui.overrideTheme,ui.opacity};
+        Widgets local{view,ui.style,ui.opacity,ui.metrics};
         for (auto i=std::size_t(top/stride);i<end;++i) {
             int y=int(i)*stride;
             if (std::int64_t(y)+height<=top) continue;

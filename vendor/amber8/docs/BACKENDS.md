@@ -18,7 +18,7 @@ The portable library stops at [framebuffer submission](api/canvas.md). Use the [
 ## Experimental opt-ins
 
 - [Effects](api/colors.md) are off by default. Include `amber8/effects.hpp` explicitly.
-- `amber8/adaptive.hpp` provides `AdaptiveRate(double budgetPct = 25, int refreshHz = 60)`. Pass elapsed milliseconds, CPU milliseconds and completed frames to `observe(elapsedMs,cpuMs,frames)`. Samples under two seconds, negative CPU and zero frames are ignored. Read `fps()` and `budget()`. Use a separate controller per workload.
-- `amber8/pixel_editor.hpp` provides `PixelEditor(Icon initial = {})` for masked 16×16 sprites. Use `press(x,y,erase=false)`, `drag(x,y)`, `endStroke()`, `apply(Command)`, `replace(icon)`, `canUndo()`, `sprite()` and `draw(canvas,theme,status={})`. The host handles file commands. The returned sprite reference belongs to the editor.
+- See [adaptive goals and runtime configuration](api/animation.md#optional-adaptive-rate). `amber8/adaptive.hpp` also provides `AdaptiveRate(double budgetPct = 25, int refreshHz = 60)`. Pass elapsed milliseconds, CPU milliseconds and completed frames to `observe(elapsedMs,cpuMs,frames)`. Samples below the configured interval (default 2000 ms), negative CPU and zero frames are ignored. Read `fps()` and `budget()`. Use a separate controller per workload.
+- `examples/pixelart/pixel_editor.hpp` provides `PixelEditor(Icon initial = {})` for masked 16×16 sprites. Use `press(x,y,erase=false)`, `drag(x,y)`, `endStroke()`, `apply(Command)`, `replace(icon)`, `canUndo()`, `sprite()` and `draw(canvas,style,status={})`. The host handles file commands. The returned sprite reference belongs to the editor.
 
 The optional SDKs, application loop and physical display drivers are separate from the portable headers. See [performance and validation limits](PERFORMANCE.md).

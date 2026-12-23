@@ -1,6 +1,6 @@
 # Input events
 
-Include `<amber8/input.hpp>` or the umbrella header. Hosts supply events. The application chooses the focused component, handles shortcuts and decides which events to forward. Existing menus still accept `Key` through `press()`.
+Include `<amber8/input.hpp>` or the umbrella header. Hosts supply events. The application chooses the focused component, handles shortcuts and decides which events to forward. Map custom controls directly to [menu navigation](widgets.md) and pass other events to `handle()`.
 
 `Event` is a C++17 variant with four alternatives. All positions are [logical canvas coordinates](layout.md#presentation). `Modifiers{shift, control, alt, meta}` holds four booleans, all false by default.
 
@@ -20,11 +20,13 @@ int main() {
     using namespace amber8;
     Menu<2> menu{std::array<Item,2>{{{"Radio"}, {"Settings"}}}};
     auto dispatch = [&](const Event& event) {
-        if (auto k = std::get_if<KeyEvent>(&event))
-            if (k->action == KeyAction::Down) return menu.press(k->key);
-        return Action::none;
+        if (auto k = std::get_if<KeyEvent>(&event); k && k->action == KeyAction::Down) {
+            if (k->key == Key::j) return menu.next();
+            if (k->key == Key::k) return menu.previous();
+        }
+        return menu.handle(event);
     };
-    dispatch(KeyEvent{Key::down, KeyAction::Down});
+    dispatch(KeyEvent{Key::j, KeyAction::Down});
     dispatch(KeyEvent{Key::down, KeyAction::Up});
     return menu.selected() == 1 ? 0 : 1;
 }

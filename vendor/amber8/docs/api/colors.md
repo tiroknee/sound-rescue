@@ -1,6 +1,8 @@
 # Colors, shapes and display effects
 
-## Drawing with a palette
+## Drawing with RGB
+
+`Color{0xRRGGBB}` stores a direct RGB value. The high byte is ignored. Use `value()` to get a 32-bit word. New canvases and `clear()` use black. Primitives and text default to white. `blend(a,b,opacity)` mixes two colors. `ramp(color)` returns eight RGB levels from black to the supplied color with each channel rounded to the nearest integer.
 
 ```cpp
 #include <amber8/amber8.hpp>
@@ -8,28 +10,20 @@
 int main() {
     using namespace amber8;
     Canvas screen;
+    constexpr auto levels = ramp(Color{0xffb43e});
+    screen.clear(Color{0x130e09});
     auto panel = screen.region({12,12,220,80});
-    screen.setPalette(Palette::Amber);
-    screen.consumeRepaint();
-    screen.clear();
-    panel.roundRect(panel.bounds(), CornerRadius{6}, Shade{2});
-    panel.roundRect(panel.bounds(), CornerRadius{6}, Shade{6}, StrokeWidth{1});
-    panel.circle({18,18}, 6, Shade{7});
-    panel.text("SIGNAL", Point{34,15}, TextStyle{Scale{1}, Shade{7}});
+    panel.roundRect(panel.bounds(), CornerRadius{6}, levels[2]);
+    panel.roundRect(panel.bounds(), CornerRadius{6}, levels[6], StrokeWidth{1});
+    panel.circle({18,18}, 6, levels[7]);
+    panel.text("SIGNAL", Point{34,15}, TextStyle{Scale{1}, levels[7]});
     panel.triangle({182,12}, {202,18}, {182,24}, Color{0xffd49c}, Opacity{0.8});
-    Widgets ui{panel};
-    ui.meter({14,48,192,10}, 70);
-    return screen.pending().full() ? 0 : 1;
 }
 ```
 
-`Color{0xRRGGBB}` selects a direct RGB value. `value()` returns the low 24 bits as a 32-bit word. The high byte is ignored. `Shade{0}` through `Shade{7}` select entries in the current palette. Typed drawing takes a `Paint` constructed from either one and resolves it at draw time. Omitting the paint selects shade 7 for typed primitives and text. A parameterless `clear()` uses the current theme's paper color. Pass an explicit Color to preserve a fixed RGB value across palette changes.
+## Styling widgets
 
-**Migration from 6.2.** Wrap numeric drawing colors in `Color{...}`. Framebuffer storage and the presentation callback still use `std::uint32_t` words. Replace old `Color*` pixel pointers accordingly. Use `color.value()` when passing a color to a raw host API.
-
-### Themes and custom ramps
-
-Green is the initial palette. `Palette::Green`, `Palette::Amber` and `Palette::Ice` preserve the existing phosphor, amber and ice widget colors. Each built-in shade ramp goes from black to its accent. `ramp(Color)` rounds each channel to the nearest of eight evenly spaced levels. A custom `Ramp` can contain any eight colors.
+The application chooses colors for each [widget group](widgets.md). Use the same style for any primitives that should match.
 
 ```cpp
 #include <amber8/amber8.hpp>
@@ -37,39 +31,32 @@ Green is the initial palette. `Palette::Green`, `Palette::Amber` and `Palette::I
 int main() {
     using namespace amber8;
     Canvas screen;
-    Widgets ui{screen};
-    Palette cool{ramp(Color{0x80dfff})};
-    cool.theme.accent = Color{0xffffff};
-    screen.setPalette(cool);
-    screen.clear();
-    ui.opacity = Opacity{0.75};
-    ui.toggle({20,20}, true);
-    return ui.colors().accent == cool.theme.accent ? 0 : 1;
+    WidgetStyle warm;
+    warm.accent = Color{0xffb43e};
+    Widgets normal{screen}, alert{screen, warm};
+    normal.meter({12,12,120,10}, 50);
+    alert.meter({12,32,120,10}, 75);
+    screen.circle({150,37}, 5, alert.style.accent);
+    return screen.data()[12*640+12]==0x3399ff && screen.data()[32*640+12]==0xffb43e ? 0 : 1;
 }
 ```
-
-| Derived custom theme role | Paper | Text | Accent | Muted | Track |
-|---|---|---|---|---|---|
-| Shade index | 0 | 7 | 6 | 4 | 2 |
-
-Edit individual roles before applying the palette or pass a complete `Theme` as the second constructor argument. Canvas copies the palette. Existing views and `Widgets{surface}` follow changes. `Widgets{surface, theme}` keeps the supplied theme. Changing either shades or roles invalidates the entire canvas. Service that request with an application repaint. Applying identical values schedules no work. See [partial updates](canvas.md).
 
 ### Shapes and opacity
 
-All coordinates are local to the target surface. Each closed shape below draws a fill by default. Supply a `StrokeWidth` after the paint to draw the inner outline. Rectangles use the separate `outline` method.
+All coordinates are local to the target surface. Each closed shape below draws a fill by default. Supply a `StrokeWidth` after the color to draw the inner outline. Rectangles use the separate `outline` method.
 
 | Geometry | Calls | Coverage |
 |---|---|---|
-| Rectangle | `rect(box, paint)`, `outline(box, paint, width)` | Half-open bounds, default outline width 1 |
-| Rounded rectangle | `roundRect(box, CornerRadius{4}, paint)` | Radius at most half the shorter side |
-| Circle | `circle(center, radius, paint)` | Integer radius in pixels, zero paints one pixel |
-| Ellipse | `ellipse(box, paint)` | Pixel centers within the bounding ellipse |
-| Triangle | `triangle(a, b, c, paint)` | Horizontal spans including edge pixels, any vertex order |
-| Line | `line(a, b, paint, width)` | Includes both endpoints, default width 1 |
+| Rectangle | `rect(box, color)`, `outline(box, color, width)` | Half-open bounds, default outline width 1 |
+| Rounded rectangle | `roundRect(box, CornerRadius{4}, color)` | Radius at most half the shorter side |
+| Circle | `circle(center, radius, color)` | Integer radius in pixels, zero paints one pixel |
+| Ellipse | `ellipse(box, color)` | Pixel centers within the bounding ellipse |
+| Triangle | `triangle(a, b, c, color)` | Horizontal spans including edge pixels, any vertex order |
+| Line | `line(a, b, color, width)` | Includes both endpoints, default width 1 |
 
 Append `Opacity{0.5}` for half opacity, after any stroke width. Standard RGB blending rounds to the nearest channel value. Zero opacity leaves pixels and update bounds unchanged. Strokes blend each covered pixel once. The same opacity type applies to clear, pixels, point-based text, sprites and widgets. Widget opacity scales the opacity of each drawing operation, including dimmed labels.
 
-`sprite.draw(surface, Point{x,y}, Scale{2}, Opacity{0.8})` uses the active ramp. Use [SpriteStyle](sprites.md) for transforms and custom ramps. The mask skips transparent pixels. Unmasked index zero paints the first ramp color.
+`sprite.draw(surface, Point{x,y}, Scale{2}, Opacity{0.8})` uses the stored RGB colors. Use [SpriteStyle](sprites.md) for transforms. Masked pixels can be transparent. Black is a valid opaque color.
 
 ## Experimental effects
 

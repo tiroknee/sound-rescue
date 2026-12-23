@@ -172,9 +172,9 @@ public:
     void draw(Widgets ui, Rect box, std::uint64_t nowMs, bool focused=true) {
         if (box.empty()) return;
         auto view=ui.canvas.region(box);
-        auto& theme=ui.colors();
-        view.clear(theme.paper,ui.opacity);
-        TextStyle style{options_.scale,theme.text};
+        const auto& colors=ui.style;
+        view.clear(colors.background,ui.opacity);
+        TextStyle style{options_.scale,colors.foreground};
         style.opacity=ui.opacity;
         auto prefix=text().substr(0,cursor_);
         std::int64_t caret=0;
@@ -195,15 +195,15 @@ public:
             int width=advance(font::decode(rest),style);
             if (width && x+width>0) {
                 bool selected=focused && pos>=first && pos<last;
-                if (selected) view.rect({int(x),0,width,box.height},theme.accent,ui.opacity);
-                style.color=selected ? theme.paper : theme.text;
+                if (selected) view.rect({int(x),0,width,box.height},colors.accent,ui.opacity);
+                style.color=selected ? colors.background : colors.foreground;
                 auto glyph=before.substr(0,before.size()-rest.size());
                 view.text(options_.masked ? "*" : glyph,Point{int(x),0},style);
             }
             x+=width;
         }
         if (focused && cursorVisible(nowMs))
-            view.rect({int(caret-scroll_),0,1,box.height},theme.accent,ui.opacity);
+            view.rect({int(caret-scroll_),0,1,box.height},colors.accent,ui.opacity);
     }
 };
 }

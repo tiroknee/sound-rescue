@@ -1,6 +1,8 @@
 #pragma once
 // Drawing adapted from Phosphor a2bdb4f, copyright 2026 tiroknee (MIT, see LICENSE).
 #include "color.hpp"
+#include "result.hpp"
+#include <cstring>
 #include "style.hpp"
 #include "shapes.hpp"
 #include "invalidation.hpp"
@@ -10,6 +12,32 @@
 
 namespace amber8 {
 class CanvasView;
+class SpriteView;
+enum class Mask : std::uint8_t;
+template<unsigned, unsigned, Mask> struct Sprite;
+
+// Borrowed 0x00RRGGBB words. Count and row stride are in pixels.
+// The caller keeps this source alive and separate from the destination.
+class PixelView {
+    friend class Surface;
+    const std::uint32_t* pixels_;
+    Size size_;
+    int stride_;
+
+    constexpr PixelView(const std::uint32_t* pixels, Size size, int stride)
+        : pixels_(pixels), size_(size), stride_(stride) {}
+public:
+    static constexpr Result<PixelView> fromRaw(const std::uint32_t* pixels,
+                                                std::size_t count, Size size, int stride) {
+        if (size.width<=0 || size.height<=0 || stride<size.width)
+            return Error::InvalidDimensions;
+        const auto needed = std::uint64_t(size.height-1)*stride + size.width;
+        if (needed>SIZE_MAX/sizeof(*pixels)) return Error::InvalidDimensions;
+        if (!pixels || count<needed) return Error::IncompleteData;
+        return PixelView(pixels,size,stride);
+    }
+    constexpr Size size() const { return size_; }
+};
 
 // Canvas and its non-owning views share this drawing interface.
 class Surface {
@@ -22,7 +50,6 @@ class Surface {
         std::uint32_t* pixels;
         Rect bounds;
         DirtyRegions repaint, pending;
-        Palette palette = Palette::Green;
     };
     Frame* frame_;
     int w_, h_;
@@ -43,6 +70,36 @@ class Surface {
         Wide bottom = std::min<Wide>(clip_.y + clip_.height, y+h);
         if (left >= right || top >= bottom) return {};
         return {int(left), int(top), int(right-left), int(bottom-top)};
+    }
+
+    struct BlitArea {
+        Point source;
+        Rect dest; // Absolute framebuffer coordinates.
+    };
+
+    // Keep the displacement between corresponding pixels when either side clips.
+    BlitArea blitArea(Rect available, Rect src, Point at) const {
+        if (src.empty() || !available.width || !clip_.width) return {};
+        Wide x=std::max(src.x,available.x), y=std::max(src.y,available.y);
+        Wide right=std::min(Wide(src.x)+src.width,Wide(available.x)+available.width);
+        Wide bottom=std::min(Wide(src.y)+src.height,Wide(available.y)+available.height);
+        if (right<=x || bottom<=y) return {};
+        auto dst=clipped(at.x+x-src.x,at.y+y-src.y,int(right-x),int(bottom-y));
+        if (!dst.width) return {};
+        return {{int(src.x+Wide(dst.x)-ox_-at.x),int(src.y+Wide(dst.y)-oy_-at.y)},dst};
+    }
+
+    void copyRows(const std::uint32_t* pixels, int stride, Point src, Rect dst) {
+        const int pitch=frame_->bounds.width;
+        // Overlapping rows in one canvas must be visited away from the overwrite.
+        const bool reverse=pixels==frame_->pixels && dst.y>src.y;
+        for (int i=0;i<dst.height;++i) {
+            int y=reverse ? dst.height-1-i : i;
+            auto from=pixels+std::size_t(src.y+y)*stride+src.x;
+            auto to=frame_->pixels+std::size_t(dst.y+y)*pitch+dst.x;
+            std::memmove(to,from,std::size_t(dst.width)*sizeof(*to));
+        }
+        record(dst);
     }
 
     // Complex primitives accumulate one visible bound instead of one region per pixel.
@@ -70,10 +127,9 @@ class Surface {
     // Convex shapes have one span per row. Remove the interior before
     // blending so even a thick corner receives opacity exactly once.
     template<class Shape>
-    void shape(Shape geometry, Paint paint, Opacity opacity, int stroke) {
+    void shape(Shape geometry, Color color, Opacity opacity, int stroke) {
         if (!clip_.width || !opacity.value()) return;
         Rect batch{};
-        Color color = paint.resolve(palette());
         Wide left = clip_.x-ox_, top = clip_.y-oy_;
         Wide last = std::min(top+clip_.height, geometry.bottom());
         for (Wide y = std::max(top, geometry.top()); y < last; ++y) {
@@ -111,21 +167,38 @@ public:
         frame_->repaint.add(r, frame_->bounds);
         frame_->pending.add(r, frame_->bounds);
     }
-    const Palette& palette() const { return frame_->palette; }
-    void clear() { clear(palette().theme.paper); }
-    void clear(Paint paint, Opacity opacity = Opacity{1}) {
-        fill(0, 0, w_, h_, paint.resolve(palette()), opacity.value());
+    void clear(Color color = Color{}, Opacity opacity = Opacity{1}) {
+        fill(0, 0, w_, h_, color, opacity.value());
     }
-    void pixel(Point p, Paint paint = Shade{7}, Opacity opacity = Opacity{1}) {
-        fill(p.x, p.y, 1, 1, paint.resolve(palette()), opacity.value());
+    void pixel(Point p, Color color = Color{0xffffff}, Opacity opacity = Opacity{1}) {
+        fill(p.x, p.y, 1, 1, color, opacity.value());
     }
-    void rect(Rect bounds, Paint paint = Shade{7}, Opacity opacity = Opacity{1}) {
+    void rect(Rect bounds, Color color = Color{0xffffff}, Opacity opacity = Opacity{1}) {
         if (!bounds.empty())
-            fill(bounds.x, bounds.y, bounds.width, bounds.height, paint.resolve(palette()), opacity.value());
+            fill(bounds.x, bounds.y, bounds.width, bounds.height, color, opacity.value());
     }
-    void line(Point from, Point to, Paint paint = Shade{7}, StrokeWidth width = StrokeWidth{1},
+    void line(Point from, Point to, Color color = Color{0xffffff}, StrokeWidth width = StrokeWidth{1},
               Opacity opacity = Opacity{1}) {
-        drawLine(from.x, from.y, to.x, to.y, paint.resolve(palette()), width.value(), opacity.value());
+        drawLine(from.x, from.y, to.x, to.y, color, width.value(), opacity.value());
+    }
+    void blit(PixelView image, Rect src, Point at) {
+        auto area=blitArea({0,0,image.size_.width,image.size_.height},src,at);
+        if (area.dest.width) copyRows(image.pixels_,image.stride_,area.source,area.dest);
+    }
+    void blit(const Surface& image, Rect src, Point at) {
+        auto visible=image.clip_;
+        if (!visible.width) return;
+        visible.x=int(visible.x-image.ox_);
+        visible.y=int(visible.y-image.oy_);
+        auto area=blitArea(visible,src,at);
+        if (!area.dest.width) return;
+        Point start{int(area.source.x+image.ox_),int(area.source.y+image.oy_)};
+        copyRows(image.frame_->pixels,image.frame_->bounds.width,start,area.dest);
+    }
+    void blit(const SpriteView& image, Rect src, Point at);
+    template<unsigned W, unsigned H, Mask M>
+    void blit(const Sprite<W,H,M>& image, Rect src, Point at) {
+        blit(image.view(),src,at);
     }
     template<class Image>
     void sprite(const Image& image, Point at, SpriteStyle style = {}) {
@@ -134,34 +207,34 @@ public:
     void text(std::string_view label, Point at, const TextStyle& style = {});
     void text(std::string_view label, Rect box, const TextStyle& style = {});
 
-    void outline(Rect box, Paint color=Shade{7}, StrokeWidth width=StrokeWidth{1},
+    void outline(Rect box, Color color=Color{0xffffff}, StrokeWidth width=StrokeWidth{1},
                  Opacity opacity=Opacity{1}) {
         if (!box.empty()) shape(detail::RoundedBox{box,0}, color, opacity, width.value());
     }
-    void roundRect(Rect box, CornerRadius radius, Paint color=Shade{7}, Opacity opacity=Opacity{1}) {
+    void roundRect(Rect box, CornerRadius radius, Color color=Color{0xffffff}, Opacity opacity=Opacity{1}) {
         if (!box.empty()) shape(detail::RoundedBox{box,radius.forSize(box.size())}, color, opacity, 0);
     }
-    void roundRect(Rect box, CornerRadius radius, Paint color, StrokeWidth width, Opacity opacity=Opacity{1}) {
+    void roundRect(Rect box, CornerRadius radius, Color color, StrokeWidth width, Opacity opacity=Opacity{1}) {
         if (!box.empty()) shape(detail::RoundedBox{box,radius.forSize(box.size())}, color, opacity, width.value());
     }
-    void ellipse(Rect box, Paint color=Shade{7}, Opacity opacity=Opacity{1}) {
+    void ellipse(Rect box, Color color=Color{0xffffff}, Opacity opacity=Opacity{1}) {
         if (!box.empty()) shape(detail::Ellipse{box}, color, opacity, 0);
     }
-    void ellipse(Rect box, Paint color, StrokeWidth width, Opacity opacity=Opacity{1}) {
+    void ellipse(Rect box, Color color, StrokeWidth width, Opacity opacity=Opacity{1}) {
         if (!box.empty()) shape(detail::Ellipse{box}, color, opacity, width.value());
     }
-    void circle(Point center, int radius, Paint color=Shade{7}, Opacity opacity=Opacity{1}) {
+    void circle(Point center, int radius, Color color=Color{0xffffff}, Opacity opacity=Opacity{1}) {
         if (radius < 0) return detail::invalidDrawingValue();
         shape(detail::Circle{center,radius}, color, opacity, 0);
     }
-    void circle(Point center, int radius, Paint color, StrokeWidth width, Opacity opacity=Opacity{1}) {
+    void circle(Point center, int radius, Color color, StrokeWidth width, Opacity opacity=Opacity{1}) {
         if (radius < 0) return detail::invalidDrawingValue();
         shape(detail::Circle{center,radius}, color, opacity, width.value());
     }
-    void triangle(Point a, Point b, Point c, Paint color=Shade{7}, Opacity opacity=Opacity{1}) {
+    void triangle(Point a, Point b, Point c, Color color=Color{0xffffff}, Opacity opacity=Opacity{1}) {
         shape(detail::Triangle{a,b,c}, color, opacity, 0);
     }
-    void triangle(Point a, Point b, Point c, Paint color, StrokeWidth width, Opacity opacity=Opacity{1}) {
+    void triangle(Point a, Point b, Point c, Color color, StrokeWidth width, Opacity opacity=Opacity{1}) {
         shape(detail::Triangle{a,b,c}, color, opacity, width.value());
     }
 
@@ -205,7 +278,7 @@ private:
         Rect batch{};
         const int scale = style.scale.value();
         const int spacing = style.spacing.value();
-        const Color c = style.color.resolve(palette());
+        const Color c = style.color;
         const double opacity = style.opacity.value();
         Wide pen = x;
         const auto shades = style.weight == font::Weight::Bold ? ramp(c) : Ramp{};
@@ -312,7 +385,7 @@ class Canvas : public Surface {
     }
 public:
     explicit Canvas(std::uint16_t width = 640, std::uint16_t height = 360)
-        : Surface(nullptr, {}, 0, 0, 0, 0), pixels_(std::size_t(width)*height, background.value()) {
+        : Surface(nullptr, {}, 0, 0, 0, 0), pixels_(std::size_t(width)*height) {
         bind(width, height);
         invalidate();
     }
@@ -331,16 +404,7 @@ public:
     Canvas clone() const {
         Canvas copy(width(), height());
         std::copy(pixels_.begin(), pixels_.end(), copy.pixels_.begin());
-        copy.storage_.palette = storage_.palette;
         return copy;
-    }
-    void setPalette(const Palette& next) {
-        const auto& a = palette().theme;
-        const auto& b = next.theme;
-        if (palette().shades == next.shades && a.paper == b.paper && a.text == b.text &&
-            a.accent == b.accent && a.muted == b.muted && a.track == b.track) return;
-        storage_.palette = next;
-        invalidate();
     }
     std::uint32_t* data() { return pixels_.data(); }
     const std::uint32_t* data() const { return pixels_.data(); }

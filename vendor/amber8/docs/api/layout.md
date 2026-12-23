@@ -26,7 +26,7 @@ int main() {
     auto panels = layout::split(screen.bounds(), layout::Axis::Horizontal, 160);
     auto body = layout::inset(panels.second, {8,8,8,8});
     auto first = layout::row(body, 0, 4);
-    screen.rect(first, Shade{2});
+    screen.rect(first, Color{0x15372b});
     auto view = Viewport::fit(screen.bounds().size(), {1366,768});
     auto hit = view.map(379,40);
     return hit && hit->x == first.x && hit->y == first.y && !view.map(42.9,24) ? 0 : 1;

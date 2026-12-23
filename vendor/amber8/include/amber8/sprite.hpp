@@ -5,37 +5,31 @@
 #include <cstring>
 
 namespace amber8 {
-enum class Depth : std::uint8_t { One=1, Two=2, Three=3 };
+enum class Mask : std::uint8_t { None, Binary };
 
 namespace detail {
-// Compute plane lengths before converting to host sizes, including on ARMv6.
-constexpr std::uint64_t planeBytes(std::uint64_t count, unsigned bits) {
-    return (count*bits+7)/8;
-}
-constexpr int spriteShade(unsigned index, unsigned bits) {
-    const unsigned max = (1u<<bits)-1;
-    return int((index*7+max/2)/max);
+constexpr std::uint64_t spriteBytes(std::uint64_t count, Mask mask) {
+    return count*3 + (mask==Mask::Binary ? (count+7)/8 : 0);
 }
 }
 
 // A validated, non-owning view. The caller keeps the payload alive.
 class SpriteView {
-    template<unsigned, unsigned, unsigned, bool> friend struct Sprite;
+    template<unsigned, unsigned, Mask> friend struct Sprite;
     const std::uint8_t* pixels_;
     Size size_;
-    Depth depth_;
-    bool masked_;
+    Mask mask_;
     std::size_t colorBytes_;
 
-    constexpr SpriteView(const std::uint8_t* pixels, Size size, Depth depth, bool masked)
-        : pixels_(pixels), size_(size), depth_(depth), masked_(masked),
-          colorBytes_(detail::planeBytes(std::uint64_t(size.width)*size.height,unsigned(depth))) {}
+    constexpr SpriteView(const std::uint8_t* pixels, Size size, Mask mask)
+        : pixels_(pixels), size_(size), mask_(mask),
+          colorBytes_(std::size_t(size.width)*size.height*3) {}
 
     constexpr bool quarterTurn(Rotation r) const {
         return r==Rotation::Deg90 || r==Rotation::Deg270;
     }
 
-    void render(Surface& c, Point origin, const Ramp& colors, int scale,
+    void render(Surface& c, Point origin, int scale,
                 Flip flip, Rotation rotation, Opacity opacity) const {
         if (!scale || !opacity.value() || !c.clip_.width) return;
         // Clip in destination space first. A tiny viewport into a large sprite
@@ -63,10 +57,10 @@ class SpriteView {
                 }
                 if (flip==Flip::Horizontal || flip==Flip::Both) u=w-1-u;
                 if (flip==Flip::Vertical || flip==Flip::Both) v=h-1-v;
-                int index = at(u,v);
-                if (index<0) continue;
+                int rgb = at(u,v);
+                if (rgb<0) continue;
                 c.fill(origin.x+Wide(x)*scale, origin.y+Wide(y)*scale, scale, scale,
-                       colors[detail::spriteShade(index,unsigned(depth_))],opacity.value(),&batch);
+                       Color{unsigned(rgb)},opacity.value(),&batch);
             }
         }
         c.record(batch);
@@ -74,37 +68,33 @@ class SpriteView {
 
 public:
     static constexpr std::size_t headerSize = 8;
-    static constexpr std::uint8_t version = 1;
+    static constexpr std::uint8_t version = 2;
 
     static constexpr Result<SpriteView> fromRaw(const std::uint8_t* bytes, std::size_t length,
-                                               Size size, Depth depth, bool masked=false) {
+                                               Size size, Mask mask=Mask::None) {
         if (size.width<=0 || size.width>65535 || size.height<=0 || size.height>65535)
             return Error::InvalidDimensions;
-        if (unsigned(depth)<1 || unsigned(depth)>3) return Error::InvalidDepth;
-        const auto count = std::uint64_t(size.width)*size.height;
-        const auto required = detail::planeBytes(count,unsigned(depth))
-                            + (masked ? detail::planeBytes(count,1) : 0);
+        if (mask!=Mask::None && mask!=Mask::Binary) return Error::InvalidFormat;
+        const auto required = detail::spriteBytes(std::uint64_t(size.width)*size.height,mask);
         if (required>SIZE_MAX-headerSize) return Error::InvalidDimensions;
         if (!bytes || length<required) return Error::IncompleteData;
         if (length>required) return Error::InvalidFormat;
-        return SpriteView(bytes,size,depth,masked);
+        return SpriteView(bytes,size,mask);
     }
 
     static constexpr Result<SpriteView> fromBytes(const std::uint8_t* bytes, std::size_t length) {
         if (!bytes || length<headerSize) return Error::IncompleteData;
         if (bytes[0]!='A' || bytes[1]!='8') return Error::InvalidFormat;
         if (bytes[2]!=version) return Error::UnsupportedVersion;
-        if (bytes[3]&0xf8) return Error::InvalidFormat;
+        if (bytes[3]&0xfb) return Error::InvalidFormat;
         Size size{bytes[4]+256*bytes[5],bytes[6]+256*bytes[7]};
-        return fromRaw(bytes+headerSize,length-headerSize,size,Depth(bytes[3]&3),(bytes[3]&4)!=0);
+        return fromRaw(bytes+headerSize,length-headerSize,size,bytes[3] ? Mask::Binary : Mask::None);
     }
 
     constexpr const std::uint8_t* data() const { return pixels_; }
-    constexpr Depth depth() const { return depth_; }
-    constexpr bool masked() const { return masked_; }
+    constexpr bool masked() const { return mask_==Mask::Binary; }
     constexpr std::size_t payloadSize() const {
-        auto count = std::uint64_t(size_.width)*size_.height;
-        return colorBytes_ + (masked_ ? detail::planeBytes(count,1) : 0);
+        return detail::spriteBytes(std::uint64_t(size_.width)*size_.height,mask_);
     }
     constexpr Size size(SpriteStyle style = {}) const {
         int w=size_.width*style.scale.value(), h=size_.height*style.scale.value();
@@ -112,12 +102,10 @@ public:
     }
     constexpr int at(unsigned x,unsigned y) const {
         if (x>=unsigned(size_.width) || y>=unsigned(size_.height)) return -1;
-        const auto i = std::uint64_t(y)*size_.width+x;
-        if (masked_ && !(pixels_[colorBytes_+i/8] & (1u<<(i%8)))) return -1;
-        const auto pos = i*unsigned(depth_);
-        unsigned raw = pixels_[pos/8];
-        if (pos%8+unsigned(depth_)>8) raw |= unsigned(pixels_[pos/8+1])<<8;
-        return int((raw>>(pos%8)) & ((1u<<unsigned(depth_))-1));
+        const auto i = std::size_t(y)*size_.width+x;
+        if (masked() && !(pixels_[colorBytes_+i/8] & (1u<<(i%8)))) return -1;
+        const auto* p = pixels_+3*i;
+        return (int(p[0])<<16) | (int(p[1])<<8) | p[2];
     }
 
     // Host supplies the destination and handles file I/O. Support overlapping buffers.
@@ -126,44 +114,57 @@ public:
         if (!out || capacity<headerSize+n) return Error::BufferTooSmall;
         std::memmove(out+headerSize,pixels_,n);
         out[0]='A'; out[1]='8'; out[2]=version;
-        out[3]=std::uint8_t(unsigned(depth_) | (masked_ ? 4 : 0));
+        out[3]=masked() ? 4 : 0;
         out[4]=std::uint8_t(size_.width); out[5]=std::uint8_t(size_.width>>8);
         out[6]=std::uint8_t(size_.height); out[7]=std::uint8_t(size_.height>>8);
         return headerSize+n;
     }
 
     void draw(Surface& c, Point origin, SpriteStyle style = {}) const {
-        draw(c,origin,c.palette().shades,style);
-    }
-    void draw(Surface& c, Point origin, const Ramp& colors, SpriteStyle style) const {
-        render(c,origin,colors,style.scale.value(),style.flip,style.rotation,style.opacity);
+        render(c,origin,style.scale.value(),style.flip,style.rotation,style.opacity);
     }
 };
 
-// Rows run together, least significant bits first. Mask bit one means opaque.
-template<unsigned W, unsigned H, unsigned Bits, bool Masked=false>
+inline void Surface::blit(const SpriteView& image, Rect src, Point at) {
+    const Size size=image.size();
+    const auto area=blitArea({0,0,size.width,size.height},src,at);
+    const auto d=area.dest;
+    if (!d.width) return;
+    Rect batch{};
+    for (int y=0;y<d.height;++y) {
+        auto row=frame_->pixels+std::size_t(d.y+y)*frame_->bounds.width+d.x;
+        int first=d.width, last=-1;
+        for (int x=0;x<d.width;++x) {
+            int rgb=image.at(area.source.x+x,area.source.y+y);
+            if (rgb<0) continue;
+            row[x]=std::uint32_t(rgb);
+            first=std::min(first,x);
+            last=x;
+        }
+        if (last>=0) batch=detail::enclosing(batch,{d.x+first,d.y+y,last-first+1,1});
+    }
+    record(batch);
+}
+
+// RGB triples in row order, followed by an optional LSB-first opacity mask.
+template<unsigned W, unsigned H, Mask M=Mask::None>
 struct Sprite {
     static_assert(W && H && W<=65535 && H<=65535);
-    static_assert(Bits>=1 && Bits<=3);
-    static constexpr unsigned depth=Bits;
-    static constexpr std::size_t count = std::size_t(W)*H;
-    static constexpr std::size_t bytes = detail::planeBytes(count,Bits);
-    std::array<std::uint8_t,bytes+(Masked ? detail::planeBytes(count,1) : 0)> data{};
+    static_assert(M==Mask::None || M==Mask::Binary);
+    static constexpr std::uint64_t count = std::uint64_t(W)*H;
+    static_assert(detail::spriteBytes(count,M)<=SIZE_MAX-SpriteView::headerSize);
+    std::array<std::uint8_t,detail::spriteBytes(count,M)> data{};
 
-    constexpr SpriteView view() const & { return SpriteView(data.data(),{W,H},Depth(Bits),Masked); }
+    constexpr SpriteView view() const & { return SpriteView(data.data(),{W,H},M); }
     SpriteView view() const && = delete;
     constexpr int at(unsigned x,unsigned y) const { return view().at(x,y); }
-    static constexpr int shade(unsigned index) { return detail::spriteShade(index,Bits); }
     constexpr Size size(SpriteStyle style = {}) const { return view().size(style); }
 
     void draw(Surface& c, Point origin, SpriteStyle style = {}) const {
         view().draw(c,origin,style);
     }
-    void draw(Surface& c, Point origin, const Ramp& colors, SpriteStyle style) const {
-        view().draw(c,origin,colors,style);
-    }
     void draw(Surface& c, Point origin, Scale scale, Opacity opacity=Opacity{1}) const {
-        view().render(c,origin,c.palette().shades,scale.value(),Flip::None,Rotation::Deg0,opacity);
+        draw(c,origin,SpriteStyle{scale,Flip::None,Rotation::Deg0,opacity});
     }
 };
 }

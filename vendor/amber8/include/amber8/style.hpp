@@ -31,7 +31,6 @@ public:
 };
 }
 
-using Shade = detail::ByteValue<struct ShadeTag, 0, 7>;
 using Scale = detail::ByteValue<struct ScaleTag, 1, 255>;
 using StrokeWidth = detail::ByteValue<struct StrokeWidthTag, 1, 255>;
 using Spacing = detail::ByteValue<struct SpacingTag, 0, 255>;

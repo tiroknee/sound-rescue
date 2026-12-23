@@ -5,7 +5,7 @@
 namespace amber8 {
 enum class Error {
     InvalidFormat, UnsupportedVersion, InvalidDimensions,
-    InvalidDepth, IncompleteData, BufferTooSmall
+    IncompleteData, BufferTooSmall
 };
 
 // The active alternative lives inline. Check the result before reading it.
