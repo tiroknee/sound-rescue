@@ -2,7 +2,7 @@
 
 ## Drawing with RGB
 
-`Color{0xRRGGBB}` stores a direct RGB value. The high byte is ignored. Use `value()` to get a 32-bit word. New canvases and `clear()` use black. Primitives and text default to white. `blend(a,b,opacity)` mixes two colors. `ramp(color)` returns eight RGB levels from black to the supplied color with each channel rounded to the nearest integer.
+`Color{0xRRGGBB}` stores a direct RGB value. The high byte is ignored. Use `value()` to get a 32-bit word. New canvases and `clear()` use black. Primitives and text default to white. `blend(a,b,opacity)` mixes two colors. `ramp(color)` returns eight RGB levels from black to the supplied color with each channel rounded to the nearest integer. For new themed artwork and interfaces prefer `toneRamp(background, ink)`: 16 inclusive tones (indices 0–15), independent of hue. For paper use `toneRamp(Color{0xffffff}, Color{0x000000})`; it returns 16 neutral levels with RGB components in steps of 17. Legacy eight-tone art, full RGB and deliberate effects remain available. The canvas remains RGB; this is a palette policy, not a universal quantizer.
 
 ```cpp
 #include <amber8/amber8.hpp>

@@ -71,7 +71,7 @@ Tests compare all four 640×26 Phosphor command strips on identical backgrounds,
 ## RGB sprites and indexed source artwork
 See MeshCore sizing and RNET bitmap v1 (source checkout) for the proposed on-air format and its offline tests.
 
-Open #art for a portable radio, mountain lake and icons rendered at three depths. Click or drag across the 16×16 sprite editor. Choose Erase or use the right mouse button for transparency. The fourth icon updates in every column. Choose the source quantization to save a transparent sprite PNG in the current theme or a reusable C++17 header. Save PNG above the display exports the whole comparison. The editor holds changes in memory until reload.
+Open #art for a portable radio, mountain lake and icons rendered at four depths (1, 2, 3 and 4 bits) from the same four-bit source. Click or drag across the 16×16 sprite editor. Choose Erase or use the right mouse button for transparency. The fourth icon updates in every comparison panel. The editor continues to store its compatible three-bit custom source. Choose the source quantization to save a transparent sprite PNG in the current theme or a reusable C++17 header. Save PNG above the display exports the whole comparison. The editor holds changes in memory until reload.
 
 ```cpp
 #include <amber8/sprite.hpp>
@@ -83,9 +83,9 @@ int main() {
 }
 ```
 
-A masked 16×16 RGB sprite uses 800 bytes. An opaque 640×360 sprite uses 691,200 bytes. The source art example (source checkout) expands 1-, 2- or 3-bit indices using the current theme before drawing. Both editor exports bake in the selected colors. For dynamic themes retain the source and expand again when the palette changes.
+A masked 16×16 RGB sprite uses 800 bytes. An opaque 640×360 sprite uses 691,200 bytes. The source art example (source checkout) expands 1-, 2- or 3-bit indices using the compatible eight-level ramp or up to 4-bit indices through the new 16-tone ramp before drawing. Both editor exports bake in the selected colors. For dynamic themes retain the source and expand again when the palette changes.
 
-- Run python3 tools/generators/art.py to regenerate the original demo assets. make test-browser compiles the downloaded star headers and compares their bytes with the generated examples. Run make test-web for native and WASM comparison in all three themes.
+- Run python3 tools/generators/art.py to regenerate the original demo assets. make test-browser compiles the downloaded star headers and compares their bytes with the generated examples. Run make test-web for native and WASM comparison in all four themes.
 
 ## Extended character set
 

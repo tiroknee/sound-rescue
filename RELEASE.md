@@ -1,6 +1,10 @@
-# Sound Rescue 1.0.0 RC5
+# Sound Rescue 1.0.0 RC6
 
 Fly across Puget Sound, lower the basket to survivors and bring them back to a rooftop hospital. Press **Return** during the title, demo or high scores to start the first of 20 sorties.
+
+## New in RC6
+
+- Updated Amber8 to 1.0.0-rc.3. Controls, rendering settings and flight timing are unchanged.
 
 ## New in RC5
 
@@ -24,11 +28,11 @@ Fly across Puget Sound, lower the basket to survivors and bring them back to a r
 
 ## Mac
 
-Download **sound-rescue-1.0.0-rc.5-macos-universal.zip**, unzip it and drag **Sound Rescue.app** to Applications. The app includes SDL3 and targets Apple silicon and Intel Macs running macOS 11 or later. It is ad hoc signed and has not been notarized. macOS may block the first launch. See [Apple’s instructions for opening apps](https://support.apple.com/en-us/102445).
+Download **sound-rescue-1.0.0-rc.6-macos-universal.zip**, unzip it and drag **Sound Rescue.app** to Applications. The app includes SDL3 and targets Apple silicon and Intel Macs running macOS 11 or later. It is ad hoc signed and has not been notarized. macOS may block the first launch. See [Apple’s instructions for opening apps](https://support.apple.com/en-us/102445).
 
 ## Windows x64
 
-Extract **sound-rescue-1.0.0-rc.5-windows-x64.zip** and launch **sound-rescue.exe** from the extracted folder. Keep **SDL3.dll** beside the executable. This build is unsigned.
+Extract **sound-rescue-1.0.0-rc.6-windows-x64.zip** and launch **sound-rescue.exe** from the extracted folder. Keep **SDL3.dll** beside the executable. This build is unsigned.
 
 ## Raspberry Pi OS Trixie
 
@@ -36,8 +40,8 @@ Run `dpkg --print-architecture` on the Pi. Download the matching installer and r
 
 | Architecture | Typical devices | Install |
 | --- | --- | --- |
-| armhf | Original Zero and Zero W | `sudo apt install ./sound-rescue-1.0.0-rc.5-armhf.deb` |
-| arm64 | Zero 2 W and Pi 3, 4 or 5 running a 64-bit OS | `sudo apt install ./sound-rescue-1.0.0-rc.5-arm64.deb` |
+| armhf | Original Zero and Zero W | `sudo apt install ./sound-rescue-1.0.0-rc.6-armhf.deb` |
+| arm64 | Zero 2 W and Pi 3, 4 or 5 running a 64-bit OS | `sudo apt install ./sound-rescue-1.0.0-rc.6-arm64.deb` |
 
 Open **Games → Sound Rescue** or run `sound-rescue` from a graphical session. To uninstall, run `sudo apt remove sound-rescue`.
 

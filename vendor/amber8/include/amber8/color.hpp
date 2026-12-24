@@ -29,6 +29,23 @@ constexpr Ramp ramp(Color full) {
     return result;
 }
 
+// Sixteen evenly spaced tones between paper/background and ink (inclusive).
+// Keep the original eight-level ramp for existing packed art and font fixtures.
+using ToneRamp = std::array<Color,16>;
+constexpr ToneRamp toneRamp(Color background, Color ink) {
+    ToneRamp result{};
+    for (unsigned i=0;i<16;++i) {
+        std::uint32_t rgb=0;
+        for (int shift : {0,8,16}) {
+            unsigned a=(background.value()>>shift)&255;
+            unsigned b=(ink.value()>>shift)&255;
+            rgb |= ((a*(15-i)+b*i+7)/15)<<shift;
+        }
+        result[i]=Color{rgb};
+    }
+    return result;
+}
+
 inline Color blend(Color a, Color b, double opacity) {
     if (!(opacity > 0)) return a;
     if (opacity >= 1) return b;

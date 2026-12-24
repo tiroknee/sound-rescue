@@ -1,5 +1,12 @@
 # Amber8 changelog
 
+## 1.0.0-rc.3
+
+- Add `ToneRamp` and `toneRamp(background, ink)` alongside the existing eight-level ramp. RC2 callers need no changes.
+- Preview E Ink in the showroom, compare 1–4 bit artwork, and inspect ANAKRON and Atkinson Hyperlegible Next alongside the original 5×7 text. The public font API stays unchanged.
+- Cross-compile the SDL3 showroom and headless suite for ARM64 Linux on a Mac. Keep original Zero W builds separate.
+- Document the standalone Sound Rescue compression trial and remaining hardware checks.
+
 ## 1.0.0-rc.2
 
 - Add `Menu::next()`, `previous()`, `first()` and `last()` for custom controls. Keyboard bindings stay unchanged.

@@ -4,6 +4,8 @@
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
+**[Amber8 1.0.0-rc.3](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.3)** adds a 16-tone E Ink preview, font comparisons and Mac-to-Pi ARM64 builds. See the [package guide](docs/RELEASE.md).
+
 **[Amber8 1.0.0-rc.2](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.2)** introduces [RGB sprites](docs/api/sprites.md). Upgrading from RC1? Read the [migration guide](docs/MIGRATION.md).
 
 Choose the [portable core or SDL3 bundle](docs/RELEASE.md). Both include the complete header tree and a standalone status example.
@@ -26,11 +28,11 @@ Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Ras
 | --- | --- |
 | ![Green receiver readout tuned to 145.500 MHz with a signal meter and command bar](docs/showroom/receiver.png) | ![Amber spectrum sweep showing signal peaks from 144 to 146 MHz](docs/showroom/spectrum.png) |
 | **An audio control panel** | **Pixel art for a game or device** |
-| ![Six adjustable audio levels with volume selected](docs/showroom/widgets.png) | ![Blue radio, landscape and icons drawn with two, four and eight shades](docs/showroom/art.png) |
+| ![Six adjustable audio levels with volume selected](docs/showroom/widgets.png) | ![Blue radio, landscape and icons drawn with two, four, eight and sixteen shades](docs/showroom/art.png) |
 
 ### Try the showroom
 
-With a C++17 compiler, Make, pkg-config and SDL 3.2 or newer installed, run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **T** on the receiver to cycle through palettes.
+With a C++17 compiler, Make, pkg-config and SDL 3.2 or newer installed, run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **R** for a comparison of the selected ANAKRON 8×12 terminal and pre-rasterized Atkinson Hyperlegible Next reading faces, with the built-in 5×7 retained for dense text and compatibility. Press **T** on the receiver to cycle through Phosphor, Amber, Ice and E Ink. The E Ink preview uses neutral 16-level grayscale; the default target for new themed UI is 16 tones of any chosen hue, with legacy and RGB exceptions.
 
 See the showroom guide (source checkout) for the full controls and offline browser setup.
 
@@ -92,6 +94,23 @@ Run commands from the repository root. Native checks need Python 3, a C++17 comp
 | `make showroom` | Launch the native showroom with SDL3 |
 | `make web` | Build the offline showroom at `build/web/index.html` with Emscripten and Python 3 |
 
+### Cross-compile for 64-bit Raspberry Pi OS on a Mac
+
+Use Apple Clang, GNU Make, Python 3.12+ and LLVM LLD. Make looks for the local Emscripten SDK’s `lld` first, then `lld` on PATH. Override `PI_CXX` and `PI_LLD` if needed. The trusted Pi needs a Debian ARM64 userland, SSH key access, `g++` and `libsdl3-dev`. Setup reads the Pi’s headers and libraries over SSH. It leaves installed packages alone.
+
+    export ARM64_HOST=user@host
+    make arm64-setup
+    make -j4 arm64
+    make test-arm64
+    make benchmark-standard-arm64
+
+- **Setup** requires a trusted SSH destination. Replace `user@host` with your login and hostname or an SSH alias. SSH uses your normal configuration unless you set `ARM64_KEY` to a key file. Refresh the cached sysroot after changing OS or library versions. For privately extracted Debian packages, pass `ARM64_SDL_PREFIX=/absolute/path/to/usr` at setup. Setup remembers the prefix for the same SSH host. Keep that directory on the Pi for SDL tests or switch back with `make arm64-setup ARM64_SDL_PREFIX=/usr`.
+- **Build** works offline after setup. It writes Linux AArch64 executables `build/arm64/showroom` (SDL3) and `build/arm64/suite` (headless).
+- **Test** transfers the showroom temporarily and runs its SDL3 dummy video and software renderer checks on the Pi. No monitor or service changes are needed. HDMI output and physical input require separate checks.
+- **Benchmark** runs the five headless workloads on the Pi and saves `build/arm64/suite.json` locally. Preserve results in `build/logs/` before cleaning.
+
+For the **32-bit original Zero W**, set `PI_HOST` to the board’s SSH destination before running `make pi-setup`, `make -j3 pi`, `make test-pi` (QEMU) and `make benchmark-standard-zero` (hardware). Its ARMv6 sysroot and binaries stay separate. See the Zero W deployment guide (source checkout).
+
 ## Project guide
 
 - Showroom controls and setup (source checkout) cover the native and browser hosts, pixel editor, radio demo and Sound Rescue.
@@ -103,15 +122,16 @@ The shared showroom lives in `examples/showroom/` alongside its `native/` and `w
 
 ## Build directories
 
-Run `make clean` to remove the four output directories below. Save any benchmark results you want to keep in `build/logs/` first.
+Run `make clean` to remove the five output directories below. Save any benchmark results you want to keep in `build/logs/` first.
 
 | Directory under `build/` | Contents | Clean removes it |
 | --- | --- | --- |
 | `native/` | Native programs, tests and captured frames | Yes |
 | `web/` | Offline showroom, parity tests and browser exports | Yes |
 | `benchmarks/` | Benchmark binaries, extracted LVGL, reports and measurements | Yes |
-| `pi/` | ARM objects, executable and QEMU boot files | Yes |
-| `toolchains/` | Emscripten SDK, browser environment and Pi sysroot | No |
+| `arm64/` | ARM64 SDL3 showroom, headless suite, objects and measurements | Yes |
+| `pi/` | Zero W ARMv6 objects, executable and QEMU boot files | Yes |
+| `toolchains/` | Emscripten SDK, browser environment and both Pi sysroots | No |
 | `dependencies/` | Verified LVGL source archive | No |
 | `logs/` | Hardware records, QEMU log and saved experiments | No |
 

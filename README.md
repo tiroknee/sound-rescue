@@ -48,7 +48,7 @@ Unzip the download and open **Sound Rescue.app**. The universal app targets macO
 
 ## Build from source
 
-This standalone C++17 game uses [Amber8 RC2](vendor/amber8/docs/USING-AMBER8.md) and SDL3. It grew out of the hidden rescue game in [PHOSPHOR](https://github.com/tiroknee/phosphor).
+This standalone C++17 game uses [Amber8 RC3](vendor/amber8/docs/USING-AMBER8.md) and SDL3. It grew out of the hidden rescue game in [PHOSPHOR](https://github.com/tiroknee/phosphor).
 
 Install a C++17 compiler, Make and SDL3 development files. On macOS with Homebrew, use `brew install sdl3 pkg-config`. On Linux, SDL3 must be visible to `pkg-config`.
 
@@ -107,7 +107,7 @@ For every new version, update `VERSION` and run **`make release`** on macOS. Thi
 
 - Mac builds use Apple's command line tools. `make app` uses local SDL3. `make package-mac` downloads and verifies SDL 3.4.20, embeds the universal framework and checks the extracted app.
 - `make package-windows` downloads LLVM-MinGW 20261215 (macOS universal, UCRT) and SDL 3.4.20 into `build/deps` and verifies their SHA-256 hashes. It builds a Windows GUI executable and checks the extracted ZIP for x64 binaries and missing runtime DLLs.
-- `make package-pi` builds both Pi binaries with Clang and LLVM LLD and packages each as a `.deb` using macOS bsdtar. Debian versions use `~rc.5` for `-rc.5` so the final release sorts later. The default `PI_TOOLCHAINS` directory is `../tiroknee/amber8/build/toolchains`. To use another Amber8 checkout, run `make release PI_TOOLCHAINS=/path/to/amber8/build/toolchains`. Use the SDK's `emsdk/upstream/bin/lld`, install `lld` on PATH or set `PI_LLD`.
+- `make package-pi` builds both Pi binaries with Clang and LLVM LLD and packages each as a `.deb` using macOS bsdtar. Debian versions use `~rc.6` for `-rc.6` so the final release sorts later. The default `PI_TOOLCHAINS` directory is `../tiroknee/amber8/build/toolchains`. To use another Amber8 checkout, run `make release PI_TOOLCHAINS=/path/to/amber8/build/toolchains`. Use the SDK's `emsdk/upstream/bin/lld`, install `lld` on PATH or set `PI_LLD`.
 - Prepare the local snapshots once in the Amber8 checkout with `make pi-setup PI_HOST=user@zero` and `make arm64-setup ARM64_HOST=user@pi3` against matching Pi OS systems with g++ and SDL3 development files. These supply `pi-sysroot` and `arm64-sysroot`. Subsequent Pi builds run offline. The snapshots stay outside the archives.
 
 The release command checks the archived Pi executables byte for byte. Run `SDL_VIDEO_DRIVER=dummy ./sound-rescue --smoke` on each target to check startup separately. Confirm controls and rendering on hardware before claiming physical playtest coverage.
